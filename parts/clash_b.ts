@@ -41,18 +41,21 @@
         sound(k)
     }
 
-    // ---------- packed pictures ----------
-    // a MakeCode image buffer, LZSS-packed after its 2-byte size (see art/stages.py)
-    // LZSS: pre is a dictionary the data may copy from (a fighter's two key frames)
-    function unpackRaw(src: Buffer, pre: Buffer): Buffer {
+    // ---------- packed pictures, unpacked without allocating ----------
+    // Every picture is an LZSS-packed MakeCode image buffer (after its 2-byte size; see
+    // art/stages.py). It is unpacked into one scratch buffer (RAW) and painted pixel by pixel
+    // onto images made once at start, so nothing is allocated while the game runs: on the
+    // micro:bit's small heap, allocating pictures every frame fragments memory until it fails.
+    let RAW: Buffer = null
+    // LZSS into out[off..]: a match reaching back before off reads the dictionary pre (pl bytes)
+    function unpackInto(src: Buffer, pre: Buffer, pl: number, out: Buffer, off: number): number {
         const n = src[0] | (src[1] << 8)
-        const out = Buffer.create(n)
-        const pl = pre ? pre.length : 0
+        const end = off + n
         let i = 2
-        let o = 0
-        while (o < n) {
+        let o = off
+        while (o < end) {
             const flag = src[i++]
-            for (let b = 0; b < 8 && o < n; b++) {
+            for (let b = 0; b < 8 && o < end; b++) {
                 if ((flag >> b) & 1) out[o++] = src[i++]
                 else {
                     const d = src[i] | ((src[i + 1] & 15) << 8)
@@ -61,58 +64,145 @@
                     if (l == 18) l = 18 + src[i++]
                     for (let k = 0; k < l; k++) {
                         const s = o - d
-                        out[o++] = s >= 0 ? out[s] : pre[pl + s]
+                        out[o++] = s >= off ? out[s] : pre[pl + s - off]
                     }
                 }
             }
         }
-        return out
+        return n
     }
-    function unpackImg(src: Buffer): Image { return image.ofBuffer(unpackRaw(src, null)) }
+    // paint RAW's picture onto img at (dx, dy): flipped, colours through cmap, at 1x or 2x,
+    // with a 1-pixel outline in colour oc first (oc 0: none)
+    function paintRaw(img: Image, dx: number, dy: number, flip: boolean, cmap: Buffer, oc: number, two: boolean) {
+        const w = RAW[2] | (RAW[3] << 8)
+        const h = RAW[4] | (RAW[5] << 8)
+        const cb = ((((h + 1) >> 1) + 3) >> 2) << 2           // bytes per column (4-byte aligned)
+        const sc = two ? 2 : 1
+        for (let pass = oc > 0 ? 0 : 1; pass < 2; pass++) {
+            for (let x = 0; x < w; x++) {
+                const X = dx + (flip ? w - 1 - x : x) * sc
+                const base = 8 + x * cb
+                let run = -1
+                for (let y = 0; y <= h; y++) {
+                    let c = 0
+                    if (y < h) { const v = RAW[base + (y >> 1)]; c = (y & 1) ? v >> 4 : v & 15 }
+                    if (pass == 0) {                                  // the outline, a column run at a time
+                        if (c && run < 0) run = y
+                        else if (!c && run >= 0) {
+                            img.fillRect(X - 1, dy + run, 1, y - run, oc)
+                            img.fillRect(X + 1, dy + run, 1, y - run, oc)
+                            img.setPixel(X, dy + run - 1, oc)
+                            img.setPixel(X, dy + y, oc)
+                            run = -1
+                        }
+                    } else if (c) {
+                        const cc = cmap ? cmap[c] : c
+                        if (two) img.fillRect(X, dy + y * 2, 2, 2, cc)
+                        else img.setPixel(X, dy + y, cc)
+                    }
+                }
+            }
+        }
+    }
     // a fighter's key frames: the idle frame and the middle of attack 1
     function key1(d: number): number { return FAN[d * 40] }
     function key2(d: number): number { const o = (d * 10 + 4) * 4; return FAN[o] + FAN[o + 2] }
-    // the dictionaries of the last two fighters drawn
+    // the dictionaries (both key frames, unpacked) of the last two fighters drawn
     const dictD = [-1, -1]
-    const dictB: Buffer[] = [null, null]
+    const dictL = [0, 0]
+    const DICT: Buffer[] = []
     let dictNext = 0
-    function dictOf(d: number): Buffer {
-        if (dictD[0] == d) return dictB[0]
-        if (dictD[1] == d) return dictB[1]
-        const a = unpackRaw(FR[key1(d)], null)
-        const b = unpackRaw(FR[key2(d)], null)
-        const both = Buffer.create(a.length + b.length)
-        both.write(0, a)
-        both.write(a.length, b)
-        dictD[dictNext] = d
-        dictB[dictNext] = both
+    function dictOf(d: number): number {
+        if (dictD[0] == d) return 0
+        if (dictD[1] == d) return 1
+        const k = dictNext
         dictNext = 1 - dictNext
-        return both
+        const n1 = unpackInto(FR[key1(d)], null, 0, DICT[k], 0)
+        dictL[k] = n1 + unpackInto(FR[key2(d)], null, 0, DICT[k], n1)
+        dictD[k] = d
+        return k
     }
-    // frame idx of fighter d, unpacked
+    // frame idx of fighter d as an image of its own size (the one allocation per new frame:
+    // the console's own image routines then flip, recolour and outline it quickly)
     function frameOf(d: number, idx: number): Image {
-        return image.ofBuffer(unpackRaw(FR[idx], idx == key1(d) || idx == key2(d) ? null : dictOf(d)))
+        if (!(idx >= 0 && idx < FR.length)) idx = key1(d)              // never read past the data (NaN too)
+        const src = FR[idx]
+        const buf = Buffer.create(src[0] | (src[1] << 8))
+        if (idx == key1(d) || idx == key2(d)) unpackInto(src, null, 0, buf, 0)
+        else {
+            const k = dictOf(d)
+            unpackInto(src, DICT[k], dictL[k], buf, 0)
+        }
+        return image.ofBuffer(buf)
+    }
+    // frame idx of fighter d into RAW
+    function frameRaw(d: number, idx: number) {
+        if (!(idx >= 0 && idx < FR.length)) idx = key1(d)              // never read past the data (NaN too)
+        if (idx == key1(d) || idx == key2(d)) unpackInto(FR[idx], null, 0, RAW, 0)
+        else {
+            const k = dictOf(d)
+            unpackInto(FR[idx], DICT[k], dictL[k], RAW, 0)
+        }
+    }
+    // the stage: 120x60 into prev, which the stage screen shows and the fight scales up 2x
+    function buildPrev(n: number) {
+        if (prevFor == n) return
+        unpackInto(ST_PIX[n], null, 0, RAW, 0)
+        prev.fill(0)
+        paintRaw(prev, 0, 0, false, null, 0, false)
+        prevFor = n
+    }
+    // the fight's 240x120 stage: the 120x60 picture doubled with Scale2x, which rounds off
+    // diagonal edges (each 2x2 block takes a neighbour's colour where an edge runs through it)
+    function stPx(x: number, y: number): number {
+        x = Math.max(0, Math.min(119, x)); y = Math.max(0, Math.min(59, y))
+        const v = RAW[8 + x * 32 + (y >> 1)]
+        return (y & 1) ? v >> 4 : v & 15
     }
     function buildBg(n: number) {
         if (bgFor == n) return
-        const small = unpackImg(ST_PIX[n])
-        if (!bg) bg = image.create(ARENA, 120)
-        bg.blit(0, 0, ARENA, 120, small, 0, 0, 120, 60, false, false)
+        buildPrev(n)                                           // leaves the picture in RAW too
+        bg.blit(0, 0, ARENA, 120, prev, 0, 0, 120, 60, false, false)
+        for (let y = 0; y < 60; y++) {
+            for (let x = 0; x < 120; x++) {
+                const p = stPx(x, y)
+                const a = stPx(x, y - 1), b = stPx(x + 1, y), c = stPx(x - 1, y), d = stPx(x, y + 1)
+                if (a == b || a == c || b == d || c == d) {
+                    if (c == a && c != d && a != b && a != p) bg.setPixel(2 * x, 2 * y, a)
+                    if (a == b && a != c && b != d && b != p) bg.setPixel(2 * x + 1, 2 * y, b)
+                    if (d == c && d != b && c != a && c != p) bg.setPixel(2 * x, 2 * y + 1, c)
+                    if (b == d && b != a && d != c && d != p) bg.setPixel(2 * x + 1, 2 * y + 1, d)
+                }
+            }
+        }
         bgFor = n
     }
-    function buildPrev(n: number) {
-        if (prevFor == n) return
-        prev = unpackImg(ST_PIX[n])
-        prevFor = n
-    }
-    // the stage on show in the picker; RANDOM cycles through all 12
-    function shownStage(): number { return stagePick < 12 ? stagePick : Math.idiv(control.millis(), 900) % 12 }
+    // the stage on show in the picker; RANDOM cycles through them all
+    function shownStage(): number { return stagePick < NS ? stagePick : Math.idiv(control.millis(), 900) % NS }
     let palNow = -2
     function applyPal() {
         let want = -1
         if (rstate <= 4) want = stage
         else if (rstate == 10) want = shownStage()
         if (want != palNow) { OS.palette(want < 0 ? MENU_PAL : ST_PAL[want]); palNow = want }
+    }
+    // every buffer and image the game draws with, made once
+    function allocPictures() {
+        let raw = RAWMAX
+        for (let i = 0; i < ST_PIX.length; i++) raw = Math.max(raw, ST_PIX[i][0] | (ST_PIX[i][1] << 8))
+        RAW = Buffer.create(raw)
+        DICT.push(Buffer.create(DICTMAX)); DICT.push(Buffer.create(DICTMAX))
+        bg = image.create(ARENA, 120)
+        prev = image.create(120, 60)
+        portraits[0] = image.create(48, 64); portraits[1] = image.create(48, 64)
+        slotImg.push(image.create(FMAXW + 2, FMAXH + 2)); slotImg.push(image.create(FMAXW + 2, FMAXH + 2))
+        silImg = image.create(FMAXW, FMAXH)
+        for (let d = 0; d < NF; d++) {                       // the select screen's head tiles
+            const tl = image.create(28, 11)
+            frameRaw(d, key1(d))
+            paintRaw(tl, 14 - HEADX[d], 1 - HEADY[d], false, null, 0, false)
+            tiles.push(tl)
+        }
     }
 
     // ---------- round flow ----------
@@ -139,7 +229,7 @@
         const q2 = mode == 2 ? cpuPick : oPick
         p1 = new Fighter(q1 < NF ? q1 : randint(0, NF - 1), 1)              // RANDOM picks here
         p2 = new Fighter(q2 < NF ? q2 : randint(0, NF - 1), 2)
-        stage = stagePick >= 12 ? randint(0, 11) : stagePick
+        stage = stagePick >= NS ? randint(0, NS - 1) : stagePick
         buildBg(stage)
         round = 1
         resetRound()
@@ -200,7 +290,7 @@
     function special(f: Fighter, k: number): boolean {
         const m = k == 1 ? S1[f.def] : S2[f.def]
         if ((k == 1 ? f.cd1 : f.cd2) > 0) return false
-        if (m == M_PROJ) for (const s of shots) if (s.alive && s.owner == f && s.kind < 3) return false
+        for (const s of shots) if (s.alive && s.owner == f && s.kind != 4) return false    // one shot of yours at a time
         if (k == 1) f.cd1 = SKILL_CD; else f.cd2 = SKILL_CD
         startMove(f, m)
         return true
@@ -217,6 +307,7 @@
         f.invT = 0
         f.armor = mv(m, 8) & F_ARMOR ? 1 : 0
         if (m == M_RISE) { f.vy = -250; f.vx = f.face * 35 }
+        else if (m == M_DIVE) { f.vy = -240; f.vx = f.face * 50 }
         else if (grounded(f)) f.vx = 0
     }
     function canUlt(f: Fighter): boolean { return f.meter >= 100 && !f.ultUsed }
@@ -227,7 +318,36 @@
         f.inv = true
         ultT = 1.3
         ultBy = f.side
+        ultPar = false
+        ultH = 9
         ev(3)
+    }
+    // parrying an ultimate: press AWAY (a fresh press) in the last 0.4 s of its cut-in, just
+    // before it starts. Holding guard through it still blocks every hit, for no damage.
+    let ultPar = false
+    let ultH = 9
+    function watchUltParry() {
+        const a = ultBy == 2 ? p2 : p1
+        const d = other(a)
+        let h = 0
+        if (d == p1) h = (controller.right.isPressed() ? 1 : 0) - (controller.left.isPressed() ? 1 : 0)
+        else if (link) h = ((rHeld & 2) ? 1 : 0) - ((rHeld & 1) ? 1 : 0)
+        else {                                                // the CPU reads it now and then
+            if (ultH == 9 && ultT < 0.4) { ultH = 0; ultPar = Math.random() < 0.06 + cpuLv * 0.14 }
+            return
+        }
+        if (ultT < 0.4 && h != 0 && h != ultH && h * (a.x - d.x) < 0) ultPar = true
+        ultH = h
+    }
+    function ultParried() {
+        const a = ultBy == 2 ? p2 : p1
+        const d = other(a)
+        ultPar = false
+        a.state = ST_HIT; a.stun = 0.6; a.move = -1; a.inv = false; a.vx = 0
+        d.parried = 0.5
+        d.meter = Math.min(100, d.meter + 10)
+        sparkX = d.x + d.face * 8; sparkY = d.y - 24; sparkT = 0.15
+        ev(6)
     }
     function spawn(f: Fighter, kind: number, x: number, y: number, vx: number, vy: number, dmg: number, hits: number): Shot {
         for (const s of shots) if (!s.alive) {
@@ -277,7 +397,6 @@
             tgt.state = ST_BLOCK
             tgt.stun = 0.2
             tgt.vx = -tgt.face * push * 0.6
-            if (shot || att.move >= M_PROJ) tgt.hp = Math.max(1, tgt.hp - Math.max(1, Math.idiv(dmg, 4)))   // chip
             tgt.face = srcX > tgt.x ? 1 : -1
             tgt.meter = Math.min(100, tgt.meter + 3)
             att.meter = Math.min(100, att.meter + 2)
@@ -353,7 +472,26 @@
         f.hits++
         f.landed = true
         f.hitCd = 0.13
+        const hp0 = o.hp
         applyHit(f, o, mv(m, 3), mv(m, 8), mv(m, 9), mv(m, 10), (Math.max(ax0, o.x - 7) + Math.min(ax1, o.x + 7)) / 2, (ay0 + ay1) / 2, false)
+        if (o.hp < hp0) {                                       // it landed, not blocked
+            if (m == M_PULL) { o.x = clampX(f.x + f.face * 18); o.vx = 0 }           // dragged in
+            if (m == M_DRAIN) f.hp = Math.min(MAXHP, f.hp + Math.idiv(hp0 - o.hp, 2))  // half of it heals NOX
+        }
+    }
+
+    // a fighter guarding against an attacker at x (holding away, on the ground, free to)
+    function guarding(o: Fighter, x: number): boolean {
+        return o.inH * (x - o.x) < 0 && grounded(o) && (o.state == ST_IDLE || o.state == ST_BLOCK)
+    }
+    // a catch that meets a guard: blocked, and the attacker is left open
+    function caught(f: Fighter, o: Fighter): boolean {
+        if (!guarding(o, f.x)) return true
+        o.state = ST_BLOCK; o.stun = 0.25; o.face = f.x > o.x ? 1 : -1
+        f.state = ST_HIT; f.stun = 0.5; f.move = -1; f.inv = false; f.vx = 0
+        sparkX = o.x + o.face * 8; sparkY = o.y - 24; sparkT = 0.12
+        ev(1)
+        return false
     }
 
     // ---------- the scripted ultimates ----------
@@ -368,7 +506,7 @@
             if (f.grabT <= 0) {
                 f.vx = t < 0.5 ? f.face * 240 : 0
                 if (t < 0.5 && Math.abs(o.x - f.x) < 22 && Math.abs(o.y - f.y) < 30 && !o.inv && o.state != ST_KO) {
-                    if (parry(f, o, false)) return
+                    if (parry(f, o, false) || !caught(f, o)) return
                     o.held = true; o.state = ST_HIT; o.stun = 9; o.vx = 0; o.vy = 0; f.grabT = 0.001; f.vx = 0
                 }
                 done = 0.9
@@ -388,7 +526,7 @@
             if (f.grabT <= 0) {
                 f.vx = t < 0.35 ? f.face * 170 : 0
                 if (t < 0.35 && Math.abs(o.x - f.x) < 22 && grounded(o) && !o.inv && o.state != ST_KO) {
-                    if (parry(f, o, false)) return
+                    if (parry(f, o, false) || !caught(f, o)) return
                     o.held = true; o.state = ST_HIT; o.stun = 9; o.move = -1; f.grabT = 0.001; f.vx = 0; f.vy = -300
                     ev(4)
                 }
@@ -410,6 +548,41 @@
         } else if (u == 4) {                                   // quake across the whole stage
             if (t >= 0.3 && f.hits == 0) { f.hits = 1; spawn(f, 7, f.x, FLOOR, 0, 0, 28, 1); shake = 0.6 }
             done = 1.0
+        } else if (u == 6) {                                   // inferno: two fire waves roll out along the floor
+            if (t >= 0.25 && f.hits == 0) {
+                f.hits = 1
+                spawn(f, 11, f.x + 10, FLOOR - 4, 130, 0, 14, 1); spawn(f, 11, f.x - 10, FLOOR - 4, -130, 0, 14, 1)
+                shake = 0.3; ev(4)
+            }
+            done = 1.0
+        } else if (u == 7) {                                   // black hole ahead: it pulls, then grinds
+            if (t >= 0.2 && f.hits == 0) { f.hits = 1; spawn(f, 12, clampX(f.x + f.face * 56), FLOOR - 22, 0, 0, 5, 6); ev(5) }
+            done = 0.8
+        } else if (u == 8) {                                   // soul reap: a slow scythe that drains
+            if (t >= 0.2 && f.hits == 0) { f.hits = 1; spawn(f, 13, f.x + f.face * 16, FLOOR - 16, f.face * 95, 0, 11, 3); ev(5) }
+            done = 0.8
+        } else if (u == 9) {                                   // thousand cuts: dash through, then the cuts land
+            if (f.grabT <= 0) {
+                f.inv = true
+                f.vx = t < 0.35 ? f.face * 300 : 0
+                if (t < 0.35 && Math.abs(o.x - f.x) < 10 && Math.abs(o.y - f.y) < 30 && !o.inv && o.state != ST_KO) {
+                    if (parry(f, o, false) || !caught(f, o)) return
+                    o.held = true; o.state = ST_HIT; o.stun = 9; o.vx = 0; o.vy = 0; f.grabT = 0.001
+                }
+                done = 0.9
+            } else {
+                f.grabT += dt
+                f.vx = f.grabT < 0.2 ? f.face * 300 : 0                 // passes on through...
+                if (f.grabT >= 0.2) f.face = o.x > f.x ? 1 : -1        // ...and turns
+                const n = Math.floor((f.grabT - 0.45) / 0.1)
+                if (n >= 0 && n > f.hits - 1 && f.hits < 7) {
+                    f.hits++
+                    if (f.hits < 7) applyHit(f, o, 3, 0, 300, 0, o.x, o.y - 24 + randint(-6, 6), false)
+                    else { o.held = false; applyHit(f, o, 12, F_KD, 600, 100, o.x, o.y - 20, false); shake = 0.3 }
+                    ev(7)
+                }
+                done = f.hits >= 7 && f.grabT > 1.4 ? 0 : 9
+            }
         } else {                                               // shadow clones: four slashes from all sides
             f.inv = true
             const n = Math.floor(t / 0.22)
@@ -419,7 +592,8 @@
                 f.x = clampX(o.x + sideX * 20); f.face = o.x > f.x ? 1 : -1
                 if (grounded(o)) {
                     if (parry(f, o, false)) { f.state = ST_HIT; return }
-                    if (f.hits < 5) { o.held = true; o.state = ST_HIT; o.stun = 9; applyHit(f, o, 4, 0, 300, 0, o.x, o.y - 22, false) }
+                    if (guarding(o, f.x)) applyHit(f, o, 4, 0, 300, 0, o.x, o.y - 22, false)                 // each slash can be guarded
+                    else if (f.hits < 5) { o.held = true; o.state = ST_HIT; o.stun = 9; applyHit(f, o, 4, 0, 300, 0, o.x, o.y - 22, false) }
                     else { o.held = false; applyHit(f, o, 14, F_KD, 600, 100, o.x, o.y - 22, false) }
                     ev(7)
                 }
@@ -479,11 +653,17 @@
                     else if (onGround) f.vx *= 0.7
                 }
                 // shots
-                if (m == M_PROJ && f.t >= st && f.hits == 0) {
-                    f.hits = 1
-                    spawn(f, PK[f.def], f.x + f.face * 14, f.y - 26, f.face * PSPD[f.def], 0, PDMG[f.def], 1)
-                    ev(5)
+                if (f.t >= st && f.hits == 0) {
+                    let sh: Shot = null
+                    if (m == M_PROJ) sh = spawn(f, 0, f.x + f.face * 14, f.y - 26, f.face * 150, 0, 10, 1)           // wind slash: fast
+                    else if (m == M_ORB) sh = spawn(f, 2, f.x + f.face * 14, f.y - 26, f.face * 80, f.y - 26, 10, 1) // onibi: slow, weaving
+                    else if (m == M_WALL) sh = spawn(f, 9, clampX(f.x + f.face * 34), FLOOR, 0, 0, 9, 1)             // fire wall
+                    else if (m == M_LOB) sh = spawn(f, 10, f.x + f.face * 10, f.y - 34, f.face * 95, -230, 12, 1)    // void lob
+                    else if (m == M_KUNAI) sh = spawn(f, 1, f.x + f.face * 12, f.y - 9, f.face * 200, 0, 7, 1)       // kunai: low
+                    if (sh) { f.hits = 1; ev(5) }
                 }
+                if (m == M_DIVE && f.t >= 0.22 && f.vy < 260) { f.vx = f.face * 210; f.vy = 260 }      // the dive
+                if (m == M_IAI) f.inv = f.t >= st && f.t < st + ac                                    // cuts through
                 if (m == M_SLAM && f.t >= st && f.hits == 0) { f.hits = 1; spawn(f, 3, f.x + f.face * 12, FLOOR - 4, f.face * 115, 0, 10, 1); shake = 0.2; ev(4) }
                 if (m == M_PILLAR && f.t >= st && f.hits == 0) { f.hits = 1; spawn(f, 6, clampX(f.x + f.face * 56), FLOOR, 0, 0, 12, 1); ev(5) }   // a set distance: never follows
                 if (m == M_VANISH && f.t >= 0.25 && f.hits == 0) {
@@ -502,7 +682,13 @@
                         release(f, o, m == M_CGRAB ? mv(M_CGRAB, 3) : mv(M_THROW, 3))
                     }
                 }
-                if (mv(m, 8) & F_AIR) { if (onGround && f.t > 0.05) { f.state = ST_IDLE; f.move = -1 } }
+                if (mv(m, 8) & F_AIR) {
+                    if (onGround && f.t > 0.05) {
+                        f.move = -1
+                        if (m == M_DIVE) { f.state = ST_HIT; f.stun = 0.2; f.vx = 0 }        // a dive lands hard: punishable
+                        else f.state = ST_IDLE
+                    }
+                }
                 else if (f.t >= st + ac + mvs(f, m, 2) && (f.grabT <= 0 || !o.held) && (onGround || m != M_RISE)) {     // a throw ends only once thrown
                     f.state = onGround ? ST_IDLE : ST_JUMP
                     f.move = -1
@@ -535,8 +721,9 @@
         return false
     }
 
+    function passing(f: Fighter): boolean { return f.state == ST_ATTACK && (f.move == M_IAI || (f.move == M_ULT && UT[f.def] == 9)) }
     function separate() {
-        if (p1.held || p2.held) return
+        if (p1.held || p2.held || passing(p1) || passing(p2)) return
         const d = p2.x - p1.x
         if (Math.abs(d) < 16 && Math.abs(p1.y - p2.y) < 30) {
             const push = (16 - Math.abs(d)) / 2 * (d >= 0 ? 1 : -1)
@@ -546,6 +733,8 @@
     }
 
     // ---------- shots ----------
+    // thrown shots (they clash with each other): wind slash, kunai, onibi, void lob
+    function missile(k: number): boolean { return k == 0 || k == 1 || k == 2 || k == 10 }
     function stepShots(dt: number) {
         for (const s of shots) {
             if (!s.alive) continue
@@ -561,7 +750,7 @@
                     s.hits--; s.cd = 0.11
                     applyHit(s.owner, o, s.dmg, s.hits == 0 ? F_KD : 0, 300, s.hits == 0 ? 120 : 10, o.x, s.y, true)
                 }
-                for (const x of shots) if (x.alive && x.owner != s.owner && x.kind < 3) x.alive = false
+                for (const x of shots) if (x.alive && x.owner != s.owner && missile(x.kind)) x.alive = false
                 if (s.t > 0.85) s.alive = false
                 continue
             }
@@ -581,13 +770,37 @@
                 if (s.t > 0.6) s.alive = false
                 continue
             }
+            if (s.kind == 9) {                                       // fire wall: stands, burns, stops shots
+                for (const x of shots) if (x.alive && x.owner != s.owner && missile(x.kind) && Math.abs(x.x - s.x) < 9) { x.alive = false; sparkX = x.x; sparkY = x.y; sparkT = 0.1 }
+                if (canHit && s.hits > 0 && Math.abs(o.x - s.x) < 9 && o.y > FLOOR - 34) { s.hits = 0; applyHit(s.owner, o, s.dmg, F_KD, 400, 80, s.x, o.y - 18, true) }
+                if (s.t > 1.4) s.alive = false
+                continue
+            }
+            if (s.kind == 12) {                                      // black hole: pulls, then grinds
+                if (canHit && grounded(o) && !o.held) o.x = clampX(o.x + (s.x > o.x ? 42 : -42) * dt)
+                if (canHit && s.cd <= 0 && s.hits > 0 && Math.abs(o.x - s.x) < 14) {
+                    s.hits--; s.cd = 0.2
+                    applyHit(s.owner, o, s.dmg, s.hits == 0 ? F_KD : 0, 300, s.hits == 0 ? 100 : 0, s.x, o.y - 20, true)
+                }
+                if (s.t > 1.4) s.alive = false
+                continue
+            }
             s.x += s.vx * dt
-            s.y += s.vy * dt
+            if (s.kind == 2) s.y = s.vy + Math.sin(s.t * 7) * 9         // onibi weaves (vy holds its height)
+            else {
+                if (s.kind == 10) s.vy += 520 * dt                    // void lob: an arc
+                s.y += s.vy * dt
+            }
             if (s.kind == 5 && s.y >= FLOOR - 2) { s.alive = false; sparkX = s.x; sparkY = FLOOR - 2; sparkT = 0.1; continue }
+            if (s.kind == 10 && s.y >= FLOOR - 4) {                   // the lob bursts where it lands
+                s.alive = false; sparkX = s.x; sparkY = FLOOR - 6; sparkT = 0.15
+                if (canHit && Math.abs(o.x - s.x) < 16 && grounded(o)) applyHit(s.owner, o, s.dmg, 0, 320, 70, s.x, FLOOR - 10, true)
+                continue
+            }
             if (s.x < -16 || s.x > ARENA + 16) { s.alive = false; continue }
-            // shots cancel each other; the orb wins against smaller ones
-            if (s.kind < 3) for (const x of shots) {
-                if (x != s && x.alive && x.kind < 3 && x.owner != s.owner && Math.abs(x.x - s.x) < 8 && Math.abs(x.y - s.y) < 10) {
+            // shots cancel each other; the onibi wins against smaller ones
+            if (missile(s.kind)) for (const x of shots) {
+                if (x != s && x.alive && missile(x.kind) && x.owner != s.owner && Math.abs(x.x - s.x) < 8 && Math.abs(x.y - s.y) < 12) {
                     const sBig = s.kind == 2
                     const xBig = x.kind == 2
                     x.alive = xBig && !sBig
@@ -596,14 +809,23 @@
                 }
             }
             if (!s.alive || !canHit) continue
+            if (s.kind == 13) {                                      // soul reap: a slow scythe, three hits, drains
+                if (s.cd <= 0 && s.hits > 0 && Math.abs(o.x - s.x) < 12 && o.y > FLOOR - 30) {
+                    s.hits--; s.cd = 0.25
+                    const hp0 = o.hp
+                    applyHit(s.owner, o, s.dmg, s.hits == 0 ? F_KD : 0, 300, s.hits == 0 ? 100 : 20, s.x, o.y - 16, true)
+                    s.owner.hp = Math.min(MAXHP, s.owner.hp + Math.idiv(hp0 - o.hp, 2))
+                }
+                continue
+            }
             const r = s.kind == 2 ? 12 : 10
             let hit = Math.abs(o.x - s.x) < r
-            if (s.kind == 3) hit = hit && grounded(o)                // the wave runs along the floor
+            if (s.kind == 3 || s.kind == 11) hit = hit && grounded(o)     // waves run along the floor: jump them
             else if (s.kind == 5) hit = hit && s.y > o.y - 38 && s.y < o.y
-            else hit = hit && (s.kind == 2 || s.y > o.y - (o.crouch ? 26 : 40))
+            else hit = hit && s.y > o.y - (o.crouch ? 26 : 40) && s.y < o.y + 2
             if (hit) {
                 s.alive = false
-                applyHit(s.owner, o, s.dmg, s.kind == 3 ? F_LOW : 0, s.kind == 2 ? 420 : 300, 60, s.x, s.y, true)
+                applyHit(s.owner, o, s.dmg, s.kind == 3 || s.kind == 1 ? F_LOW : (s.kind == 11 ? F_KD : 0), s.kind == 2 ? 420 : 300, 60, s.x, s.y, true)
             }
         }
     }
@@ -666,7 +888,14 @@
     // ---------- CPU ----------
     function ultRange(f: Fighter, dx: number): boolean {
         const u = UT[f.def]
-        return u == 0 || u == 3 || u == 4 || u == 5 || (u == 1 && dx < 90) || (u == 2 && dx < 50)
+        return u == 0 || u == 4 || u == 5 || u == 8 || (u == 3 && dx > 30 && dx < 120) || (u == 7 && dx > 40 && dx < 120) ||
+            ((u == 1 || u == 6 || u == 9) && dx < 95) || (u == 2 && dx < 50)
+    }
+    // the CPU's special k (1 or 2) when the distance suits it
+    function cpuSpecial(f: Fighter, k: number, dx: number): boolean {
+        const m = k == 1 ? S1[f.def] : S2[f.def]
+        if (m == M_COUNTER || dx < SRMIN[m] || dx > SRMAX[m]) return false
+        return special(f, k)
     }
     function cpuThink(f: Fighter, o: Fighter, dt: number) {
         const lv = cpuLv
@@ -678,7 +907,7 @@
         const dx = Math.abs(o.x - f.x)
         let threat = o.state == ST_ATTACK && o.move != M_COUNTER && o.move != M_STEP && o.t < mvs(o, o.move, 0) + mvs(o, o.move, 1) + 0.05 && dx < 50
         let low = threat && (mv(o.move, 8) & F_LOW) > 0
-        for (const s of shots) if (s.alive && s.owner == o && Math.abs(s.x - f.x) < 50) { threat = true; low = low || s.kind == 3 || s.kind == 7 }
+        for (const s of shots) if (s.alive && s.owner == o && Math.abs(s.x - f.x) < 50) { threat = true; low = low || s.kind == 1 || s.kind == 3 || s.kind == 7 || s.kind == 11 }
         if (threat && lv == 2 && f.parryCd <= 0 && Math.random() < 0.05) { f.parryT = 0.15; f.parryCd = 0.45 }
         if (threat && Math.random() < (0.18 + lv * 0.2) * dt * 12) {
             f.back = true
@@ -692,28 +921,24 @@
         f.aiT = 0.36 - lv * 0.09 + Math.random() * 0.15
         f.inDir = 0
         const r = Math.random()
-        const s1 = S1[f.def]
         const s2 = S2[f.def]
         if (canUlt(f) && r < 0.35 + lv * 0.15 && ultRange(f, dx)) { startUlt(f); return }
         if (o.state == ST_JUMP && dx < 56 && r < 0.2 + lv * 0.12 && s2 == M_RISE && special(f, 2)) return
+        if (s2 == M_COUNTER && o.state == ST_ATTACK && dx < 40 && r < 0.1 + lv * 0.1 && special(f, 2)) return
         if (dx < 22 && r < 0.12 + lv * 0.06 && throwable(o)) { startMove(f, M_THROW); return }
+        // a special now and then, when the distance suits it (each recharges anyway)
+        if (r < 0.22 + lv * 0.06 && (cpuSpecial(f, r < 0.11 ? 1 : 2, dx) || cpuSpecial(f, r < 0.11 ? 2 : 1, dx))) return
         if (dx > 70) {
-            if (s1 == M_PROJ && r < 0.3 + lv * 0.1 && special(f, 1)) return
-            if ((s1 == M_RUSH || s1 == M_SHOULDER) && dx < 95 && r < 0.18 && special(f, 1)) return
-            f.inDir = 1; if (r < 0.2 + lv * 0.1) f.dashT = 0.26
+            f.inDir = 1; if (r < 0.45 + lv * 0.1) f.dashT = 0.26
         } else if (dx > 30) {
-            if (r < 0.12) { f.state = ST_JUMP; f.vy = -270; f.vx = f.face * 65 }
-            else if (r < 0.38 && special(f, 1)) { }
-            else if (r < 0.46 && (s2 == M_VANISH || s2 == M_PILLAR) && special(f, 2)) { }
+            if (r < 0.34) { f.state = ST_JUMP; f.vy = -270; f.vx = f.face * 65 }
             else if (r < 0.75) f.inDir = 1
             else if (r < 0.85) startMove(f, M_FKICK)
         } else {
-            if (r < 0.22) startMove(f, M_JAB)
-            else if (r < 0.38) startMove(f, M_KICK)
-            else if (r < 0.48) { f.crouch = true; f.aiHold = 0.2; startMove(f, M_LOWP) }
-            else if (r < 0.58) { f.crouch = true; f.aiHold = 0.3; startMove(f, M_SWEEP) }
-            else if (r < 0.7 && s2 != M_PILLAR && s2 != M_VANISH && special(f, 2)) { }
-            else if (r < 0.76 && (s1 == M_CLAW || s1 == M_SPIN) && special(f, 1)) { }
+            if (r < 0.34) startMove(f, M_JAB)
+            else if (r < 0.48) startMove(f, M_KICK)
+            else if (r < 0.58) { f.crouch = true; f.aiHold = 0.2; startMove(f, M_LOWP) }
+            else if (r < 0.68) { f.crouch = true; f.aiHold = 0.3; startMove(f, M_SWEEP) }
             else if (r < 0.88) f.inDir = -1
             else { f.back = true; f.aiHold = 0.4 }
         }

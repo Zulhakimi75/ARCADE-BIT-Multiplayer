@@ -7,7 +7,7 @@ Arcade (see [TUTORIAL.md](TUTORIAL.md)).
 
 ```
 art/fighters_src/*.png ──▶ art/fighters.py ──▶ art/fighters.ts ─┐
-background pack        ──▶ art/stages.py   ──▶ art/stages.ts   ─┤
+art/stage_src/*.png    ──▶ art/stages.py   ──▶ art/stages.ts   ─┤
 parts/clash_a.ts … clash_d.ts ─────────────────────────────────┴▶ tools/build_clash.py ──▶ src/14_clash.ts
 src/00_os.ts + src/14_clash.ts + src/13_fistlink.ts ──▶ tools/build_cartridges.py ──▶ cartridges/*.ts
 ```
@@ -16,7 +16,7 @@ Requirements: Python 3 with `numpy` and `Pillow` (`pip install numpy pillow`).
 
 ```bash
 python3 art/fighters.py                      # only if you changed fighter art or the roster's sheets
-python3 art/stages.py /path/to/fantasy-backgrounds-free   # only if you changed stages
+python3 art/stages.py                        # only if you changed stages (needs art/stage_src/, see below)
 python3 tools/build_clash.py                 # parts/ + art/*.ts -> src/14_clash.ts
 python3 tools/build_cartridges.py            # -> cartridges/volume5_player1.ts, volume6_player2.ts
 ```
@@ -53,15 +53,25 @@ edit the game code in `parts/` without running the art scripts.
 
 **Stages** (`art/stages.py`)
 
-- Each 320×160 scene is scaled to 120×60 and lightly sharpened. It gets **5 colours of its
-  own** (palette slots 0, 4, 7, 9 and 10) on top of the shared neutral colours, and is drawn at 2× in game.
+- Each scene is a 120×60 crop of a 128×128 tile from one of two sheets (`art/stage_src/grid_a.png`
+  and `grid_b.png`), cropped 1:1 so the pixel art isn't resampled. The `STAGES` table in
+  `art/stages.py` lists the tile, crop and name of each of the 8 scenes.
+- A scene gets **3 colours of its own** (palette slots 0, 4 and 7) and may also use every shared
+  colour (fighters and HUD use those). The 3 free colours are found with a k-means fit where only
+  those three centres move, so the shared colours stay exact.
+- Lone speckle pixels left by the palette mapping are cleaned up (they cost compressed bytes and
+  vanish at 2× anyway).
+- In game the picture is drawn at 2× with a **Scale2x** edge-smoothing pass, giving a 240×120 stage
+  with softer edges than plain pixel doubling. A palette-snapped bilinear upscale was tried and
+  rejected because it left dotted artifacts.
 - Stages whose average brightness is low are flagged dark (`ST_DARK`). On those, fighters get a
   team-coloured outline instead of a black one.
 
 ## Flash budget
 
-The micro:bit V2 build is tight. With the fighters (~56 KB), the stages (~27 KB), BIT-OS and the game
-code, about **7 KB** is left before the radio extension. If MakeCode reports the program is too
+The micro:bit V2 build is tight. With the fighters (~58 KB), the stages (~13 KB), BIT-OS and the game
+code, about **7 KB** is left before the radio extension (measured with `hwsize`, after the
+compiler's 8 KB reserve). If MakeCode reports the program is too
 big after a change, look at frame counts in `CHARS` first (run animations and attack frames are
 the largest).
 
@@ -71,5 +81,13 @@ The sheets in `art/fighters_src/` are LuizMelo's (CC0), Ronin by epuzohr (CC0), 
 portraits. **NightBorne is not included**, because its licence allows use in games but not
 redistribution of the raw sheet. To rebuild the fighter art, download it from
 CreativeKind's itch.io page (<https://creativekind.itch.io>) and save the sheet as
-`art/fighters_src/NB_NightBorne.png`. The stage background pack isn't included either; get the free
-*Fantasy Backgrounds* pack from blueberry-assets and pass its folder to `art/stages.py`.
+`art/fighters_src/NB_NightBorne.png`.
+
+## Stage sources
+
+The two scene sheets behind the stages (`art/stage_src/grid_a.png` and `grid_b.png`, each a 4×3 grid of
+128×128 pixel-art scenes) were supplied by the project author and are **not included** in this
+repository, because their licence isn't recorded here. `art/stages.ts` is committed, so the game
+builds without them. To change the stages, put your own sheets at those paths and edit the `STAGES`
+table in `art/stages.py`.
+

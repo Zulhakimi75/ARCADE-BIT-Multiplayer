@@ -32,12 +32,18 @@ late packet from an old match is ignored.
 |---|---|---|---|
 | `A1` input | 7 B | P2 → P1 | held directions; A, B, UP press counters; fighter-select cursor; ready flag; "change fighter" request counter |
 | `A2` fighters | 19 B | P1 → P2 | 9 bytes per fighter: x, y, state, facing, crouch, guard, flash, walking, move, ready specials, health, dashing, meter, ultimate used, round wins, fighter id, animation time, stun, invincible, held, parried, combo count |
-| `A3` world | 13 B | P1 → P2 | round state, round, timer, banner, shake/spark, sound-event counters, ultimate timer and owner, camera, match id |
-| `A5` shots | 19 B | P1 → P2 | up to 6 projectiles × 3 bytes: x, y, kind, owner, alive |
+| `A3` world | 13 B | P1 → P2 | round state, round, timer, banner, shake/spark, sound-event counters, ultimate timer and owner, camera, match id. Sent every other update, or at once when round state, banner, sound events or the ultimate change. |
+| `A5` shots | 19 B | P1 → P2 | up to 6 shots × 3 bytes: x, y, then kind (4 bits, 14 kinds), owner, alive and the low match-id bits. Sent only while a shot is alive, plus one final packet when the last one ends. |
 | `A4` meta | 10 B | P1 → P2 | menu state, picks, ready flags, stage pick, fighters, match id, after-match cursor, stage. Sent in menus, in a burst at match start, and every 8th update during a fight. |
 
 Sounds travel as 2-bit **event counters**, so the guest plays each hit, block or KO sound
 exactly once.
+
+Sending `A3` and `A5` less often cut the radio traffic during a fight by roughly a third
+without any visible change, which also gave the receiving console more time per frame.
+
+The ultimate-parry window (the last 0.4 s of the cut-in) needs no extra packet: the host reads
+PLAYER 2's held direction from `A1`, the same way it reads every other input.
 
 ## Robustness
 

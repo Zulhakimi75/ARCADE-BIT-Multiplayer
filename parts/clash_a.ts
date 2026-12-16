@@ -13,12 +13,13 @@
 //             FWD+A    special 1          BACK+A   special 2
 //             FWD+B    throw (close) or heavy kick
 //             FWD+B    with a full meter: ULTIMATE, once a match
-//             tap AWAY just as a blow lands: PARRY (beats anything, ultimates too)
+//             tap AWAY just as a blow lands: PARRY; tap AWAY late in an
+//             ultimate's cut-in (the borders flash) to parry the ultimate
 //             Tap A while your hits land: jab, jab, kick, special 1
-//  ROSTER     10 fighters from the packs the user gave (LuizMelo's Martial Hero,
+//  ROSTER     10 fighters from the packs the project author supplied (LuizMelo's Martial Hero,
 //             Fantasy Warrior and Evil Wizard packs, CC0; NightBorne by CreativeKind;
-//             Ronin by epuzohr, CC0) and the user's portraits, each with two specials
-//             and an ultimate: beam, rush, grab, rain, quake or shadow clones.
+//             Ronin by epuzohr, CC0) and the author's portraits, each with two specials
+//             and an ultimate, all ten different from each other.
 //  FAIRNESS   every fighter has the same health, power, speed, frame data, reach and
 //             hurtbox: only the specials, the ultimate and the looks differ.
 //             Specials recharge (3 s each) and a fighter has one shot on screen at a
@@ -28,9 +29,10 @@
 //             pins a fighter to a wall is pushed back instead.
 //  DEPTH      lows beat standing guard, overheads beat crouching guard,
 //             throws beat any guard, armour moves absorb one hit, counters
-//             punish attacks, chip damage on specials, combo damage scaling.
-//  STAGES     12 scenes from the blueberry "Fantasy RPG Backgrounds" free
-//             pack, 240 pixels wide with a following camera.
+//             punish attacks, combo damage scaling. Guarding takes no damage at
+//             all, and every attack (ultimates too) can be guarded, jumped or outrun.
+//  STAGES     8 scenes picked from two pixel-art sheets from the project author, stored at
+//             120x60, smoothed (Scale2x) to 240x120, with a following camera.
 //
 //  Tech: fighter frames and stages are MakeCode image buffers, LZSS-packed and
 //  unpacked only when shown (one frame per fighter is kept, flipped and recoloured
@@ -84,6 +86,15 @@ namespace Clash {
     const M_SHOULDER = 19
     const M_VANISH = 20
     const M_RIPOSTE = 21
+    const M_ORB = 22        // ONI: a slow fire orb that weaves up and down
+    const M_BREATH = 23     // MORG: a close cone of flame, three hits
+    const M_WALL = 24       // MORG: a wall of fire ahead that burns and stops shots
+    const M_LOB = 25        // VEX: an orb thrown in an arc
+    const M_PULL = 26       // VEX: a tether that drags the foe in
+    const M_DIVE = 27       // NOX: a hop, then a diving kick
+    const M_DRAIN = 28      // NOX: a strike that heals NOX
+    const M_IAI = 29        // JIN: a dash that cuts through the foe
+    const M_KUNAI = 30      // JIN: a fast, low thrown knife
     const MV = [
         // st  act  rec  dmg x0 x1  y0   y1  flags        stun push vx  hits
         50, 80, 110, 6, 8, 22, -31, -25, 0, 200, 50, 0, 1,                  // 0 jab
@@ -95,7 +106,7 @@ namespace Clash {
         200, 0, 300, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0,                          // 6 projectile
         20, 280, 450, 12, 2, 14, -46, -10, F_KD | F_INV, 600, 90, 35, 1,    // 7 rising strike
         0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0,                              // 8 ultimate (scripted)
-        120, 180, 260, 12, 6, 22, -30, -18, 0, 380, 100, 210, 1,            // 9 rush elbow
+        120, 180, 320, 10, 6, 22, -30, -18, 0, 380, 100, 210, 1,            // 9 rush elbow
         120, 420, 260, 4, 4, 22, -26, -14, 0, 260, 40, 110, 3,              // 10 spin kick
         220, 140, 280, 11, 6, 22, -34, -20, F_OVER, 340, 90, 150, 1,        // 11 overhead claw
         60, 60, 380, 14, 6, 20, -34, -4, F_GRAB, 0, 0, 0, 1,                // 12 command grab
@@ -107,8 +118,20 @@ namespace Clash {
         160, 110, 260, 11, 8, 28, -24, -14, 0, 340, 100, 60, 1,             // 18 heavy kick
         150, 260, 280, 12, 4, 20, -32, -10, F_KD | F_ARMOR, 420, 110, 230, 1, // 19 shoulder charge
         0, 350, 100, 0, 0, 0, 0, 0, F_INV, 0, 0, 0, 0,                      // 20 vanish
-        0, 160, 260, 12, 6, 24, -32, -16, F_KD, 500, 100, 80, 1,            // 21 riposte (counter hit)
+        0, 160, 300, 10, 6, 24, -32, -16, F_KD, 500, 100, 80, 1,            // 21 riposte (counter hit)
+        260, 0, 340, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0,                          // 22 onibi (a shot)
+        150, 360, 300, 5, 10, 44, -30, -12, 0, 220, 30, 0, 3,               // 23 flame breath
+        240, 0, 360, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0,                          // 24 fire wall (a shot)
+        220, 0, 320, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0,                          // 25 void lob (a shot)
+        200, 100, 360, 7, 10, 64, -30, -14, 0, 420, 0, 0, 1,                // 26 void pull
+        120, 700, 0, 14, 4, 22, -16, 0, F_AIR, 340, 80, 0, 1,               // 27 shadow dive
+        150, 140, 300, 13, 6, 32, -32, -14, 0, 400, 60, 0, 1,               // 28 dark siphon
+        140, 150, 440, 10, -6, 18, -30, -14, 0, 380, 40, 320, 1,            // 29 iai slash
+        120, 0, 280, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0,                          // 30 kunai (a shot)
     ]
+    // where the CPU uses each special: the distance from its foe, min and max, by move
+    const SRMIN = hex`0000000000003c000028001e000032002d0000283c003c00283c1e28001e32`
+    const SRMAX = hex`000000000000c81e006e28501600a00046000064c800c82d5a8c465a205ab4`
     function mv(m: number, k: number): number { return MV[m * 13 + k] }
     const CHAIN = [M_JAB, M_JAB, M_KICK, -1]          // tap A while hits land; -1 = special 1
 
@@ -118,23 +141,21 @@ namespace Clash {
     const MAXHP = 100
     const SKILL_CD = 3                   // seconds before a special can be used again
     const NAMES = ["REN", "GORO", "KAEDE", "ONI", "YUKI", "BRAN", "MORG", "VEX", "NOX", "JIN"]
-    const S1 = [M_RUSH, M_CLAW, M_PROJ, M_PROJ, M_SHOULDER, M_SPIN, M_PROJ, M_PROJ, M_RUSH, M_CLAW]
-    const S2 = [M_RISE, M_SLAM, M_VANISH, M_COUNTER, M_PILLAR, M_CGRAB, M_PILLAR, M_VANISH, M_COUNTER, M_RISE]
+    // every fighter's two specials and ultimate are their own: no two share a move
+    const S1 = [M_RUSH, M_CLAW, M_PROJ, M_ORB, M_SHOULDER, M_SPIN, M_BREATH, M_LOB, M_DIVE, M_IAI]
+    const S2 = [M_RISE, M_SLAM, M_VANISH, M_COUNTER, M_PILLAR, M_CGRAB, M_WALL, M_PULL, M_DRAIN, M_KUNAI]
     const S1N = ["LANCE RUSH", "SKY SPLITTER", "WIND SLASH", "ONIBI", "FROST CHARGE",
-        "WHIRLWIND", "FIREBALL", "VOID ORB", "SHADOW LUNGE", "FALLING LEAF"]
+        "WHIRLWIND", "FLAME BREATH", "VOID LOB", "SHADOW DIVE", "IAI SLASH"]
     const S2N = ["RISING ARC", "GROUND WAVE", "MIST STEP", "IRON WALL", "ICE SPIRE",
-        "SHIELD SEIZE", "FLAME PILLAR", "BLINK", "DARK MIRROR", "RISING MOON"]
-    // projectile: kind (0 crescent, 1 star, 2 orb), speed, damage
-    const PK = [0, 0, 0, 2, 0, 0, 1, 2, 0, 0]
-    const PSPD = [0, 0, 150, 90, 0, 0, 130, 85, 0, 0]
-    const PDMG = [0, 0, 10, 12, 0, 0, 10, 12, 0, 0]
+        "SHIELD SEIZE", "FIRE WALL", "VOID PULL", "DARK SIPHON", "KUNAI"]
     // the animation each special uses (4-6 attacks 1-3, 0 idle, 2 jump)
     const S1A = [6, 6, 4, 5, 5, 5, 4, 5, 4, 6]
-    const S2A = [5, 6, 2, 0, 4, 4, 4, 2, 0, 5]
-    // ultimate: 0 beam, 1 rush, 2 grab, 3 rain, 4 quake, 5 clones
-    const UT = [1, 4, 5, 0, 3, 2, 3, 0, 5, 1]
+    const S2A = [5, 6, 2, 0, 4, 4, 4, 4, 4, 5]
+    // ultimate: 0 beam, 1 rush, 2 grab, 3 rain, 4 quake, 5 clones, 6 inferno, 7 black hole,
+    // 8 soul reap, 9 thousand cuts
+    const UT = [1, 4, 5, 0, 3, 2, 6, 7, 8, 9]
     const UN = ["CRIMSON RUSH", "EARTHBREAKER", "PETAL DANCE", "DEMON FLAME", "BLIZZARD",
-        "KINGS FALL", "METEOR STORM", "VOID RAY", "NIGHTFALL", "IAI STORM"]
+        "KINGS FALL", "INFERNO", "BLACK HOLE", "SOUL REAP", "THOUSAND CUTS"]
 
     class Fighter {
         def: number; side: number; x: number; y: number; vx: number; vy: number; face: number
@@ -144,6 +165,7 @@ namespace Clash {
         armor: number; inv: boolean; held: boolean; scale: number; landed: boolean; grabT: number; invT: number
         tapDir: number; tapT: number; lastH: number; dashT: number; ck: number; cimg: Image
         ultUsed: boolean; parryT: number; parryCd: number; parried: number; cd1: number; cd2: number; inH: number
+        cw: number; chh: number
         constructor(def: number, side: number) {
             this.def = def; this.side = side; this.wins = 0
             this.x = 0; this.y = FLOOR; this.vx = 0; this.vy = 0; this.face = 1
@@ -153,7 +175,7 @@ namespace Clash {
             this.chain = 0; this.combo = 0; this.comboT = 0; this.armor = 0; this.inv = false; this.held = false
             this.scale = 1; this.tapDir = 0; this.tapT = 0; this.lastH = 0; this.dashT = 0
             this.landed = false; this.grabT = 0; this.invT = 0; this.ck = -1; this.cimg = null
-            this.ultUsed = false; this.parryT = 0; this.parryCd = 0; this.parried = 0; this.cd1 = 0; this.cd2 = 0; this.inH = 0
+            this.ultUsed = false; this.parryT = 0; this.parryCd = 0; this.parried = 0; this.cd1 = 0; this.cd2 = 0; this.inH = 0; this.cw = 0; this.chh = 0
         }
     }
     // shots: 0 ki ball, 1 star, 2 orb, 3 ground wave, 4 beam, 5 falling star, 6 pillar, 7 quake
@@ -209,7 +231,8 @@ namespace Clash {
     let pick = 0                         // this console's fighter (PLAYER 1's in VS CPU)
     let cpuPick = 1
     let cpuLv = 1
-    let stagePick = 0                    // 12 = random
+    const NS = 8                         // stages
+    let stagePick = 0                    // NS = random
     let stage = 0
     let menuSel = 0
     let modeSel = 0
@@ -224,7 +247,6 @@ namespace Clash {
     let perfect = false
     let ultT = 0                         // the ultimate cut-in: the fight stops while it shows
     let ultBy = 0                        // 1 or 2
-    let ultSeq = 0                       // scripted ultimate timeline
     let camX = 40
     let aEdge = false
     let bEdge = false

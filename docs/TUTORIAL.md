@@ -63,7 +63,7 @@ PLAYER 1 shows **A: FIGHT!** once PLAYER 2 is found. PLAYER 2 shows **CONNECTED*
 ![Stage select](screenshots/05_stage_select.png)
 
 When both players are locked in, PLAYER 1 chooses the stage with LEFT/RIGHT and presses **A**.
-**RANDOM** cycles through all 12 stages until a match starts. PLAYER 2 sees the choice live.
+**RANDOM** cycles through all 8 stages until a match starts. PLAYER 2 sees the choice live.
 
 ## 5. Fight
 
@@ -73,6 +73,7 @@ When both players are locked in, PLAYER 1 chooses the stage with LEFT/RIGHT and 
 - The **top bars** show health. Your name is under your bar.
 - The **bottom bar** is your ultimate meter. It fills as you hit and get hit, flashes when full, and
   turns grey once used. Each player has **one ultimate per match**.
+- Guarding costs you **no health**, even against specials and ultimates.
 - The **two small squares** next to the meter are your specials. They're lit when ready and dark while
   recharging, which takes 3 seconds after use.
 
@@ -87,9 +88,10 @@ When both players are locked in, PLAYER 1 chooses the stage with LEFT/RIGHT and 
    choose your moment.
 5. **Throw.** Get close and press **FWD + B** to beat an opponent who is blocking.
 6. **Ultimate.** When the meter flashes, press **FWD + B**. Your portrait cuts in and the move plays out.
-   It can be blocked, and it can be **parried**, so don't waste it.
+   It can be blocked (a guarded ultimate does no damage), and it can be **parried**, so don't waste it.
 7. **Parry.** Tap away just as an attack is about to hit. A gold ring appears, you take no
-   damage, and a nearby attacker is left reeling.
+   damage, and a nearby attacker is left reeling. To parry an **ultimate**, tap away while the
+   cut-in's borders flash white, just before it starts: the attacker is stunned and you gain meter.
 8. **Dash.** Tap FWD twice to dash in, or BACK twice to backstep out.
 
 ![Ultimate](screenshots/10_ultimate_cutin.png)

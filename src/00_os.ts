@@ -539,7 +539,8 @@ namespace OS {
             panel(t, 24, y0, 112, h, 15, 8, 12)
             t.fillRect(25, y0 + 1, 110, 15, 8)
             const n = games[curGame].name
-            shadow(t, n, 80 - n.length * 4, y0 + 5, 1, 12, image.font8)
+            if (n.length > 12) shadow(t, n, 80 - n.length * 3, y0 + 6, 1, 12, image.font5)     // a long name stays inside the bar
+            else shadow(t, n, 80 - n.length * 4, y0 + 5, 1, 12, image.font8)
             drawList(t, mItems, mSel, 28, y0 + 21, 104, 10)
             if (toastT > control.millis()) {
                 t.fillRect(24, y0 + h + 2, 112, 10, 7)

@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
-"""HALLOWED BLADEWORK fighters, from the sprite sheets the user supplied (LuizMelo's free
-"Martial Hero" family of packs, CC0) and the user's own portrait pictures.
+"""HALLOWED BLADEWORK fighters, from the sprite sheets supplied by the project author (LuizMelo's free
+"Martial Hero" family of packs, CC0) and the author's own portrait pictures.
 
 Every frame is cut out of its sheet, scaled so the fighters stand about 42 px tall,
 reduced to the fixed fighter colours below and stored in MakeCode's own image buffer
@@ -18,13 +18,15 @@ from stages import lzss, unlzss, img_buffer
 
 # the fixed colours (shared with art/stages.py)
 PAL = {1: (255, 255, 255), 2: (220, 48, 44), 3: (122, 24, 34), 5: (255, 210, 60), 6: (26, 52, 140),
-       8: (64, 124, 240), 11: (62, 60, 76), 12: (150, 150, 166), 13: (236, 190, 150), 14: (130, 72, 46), 15: (12, 10, 18)}
+       8: (64, 124, 240), 9: (44, 86, 196), 10: (170, 34, 40),
+       11: (62, 60, 76), 12: (150, 150, 166), 13: (236, 190, 150), 14: (130, 72, 46), 15: (12, 10, 18)}
+# the outfit is drawn in three shades of the player's colour: light 8, mid 9, dark 6 (PLAYER 2: 2, 10, 3)
 NEUTRAL = [1, 2, 3, 5, 11, 12, 13, 14, 15]
 # anims: 0 idle, 1 run, 2 jump, 3 fall, 4 attack 1, 5 attack 2, 6 attack 3, 7 attack 4, 8 hurt, 9 death
 # per anim: (sheet, frames in sheet, frames kept)
 CHARS = [
     ("REN", 1.0, lambda h, s, v: (h > 0.9 or h < 0.03) and s > 0.5 and v > 0.25, [
-        ("Idle_12.png", 8, [0, 3, 5]), ("Run_9.png", 8, [0, 2, 4, 6]), ("Jump_10.png", 2, [0]), ("=", 2),
+        ("Idle_12.png", 8, [0, 3, 5]), ("Run_9.png", 8, [0, 3, 5]), ("Jump_10.png", 2, [0]), ("=", 2),
         ("Attack1_14.png", 4, [0, 1, 2, 3]), ("Attack2_15.png", 4, [0, 1, 2, 3]), ("Attack3_53.png", 4, [0, 1, 2, 3]),
         None, ("Take Hit - white silhouette_13.png", 4, [0]), ("Death_18.png", 6, [5])]),
     ("GORO", 1.05, lambda h, s, v: 0.1 < h < 0.24 and s > 0.3, [
@@ -32,11 +34,11 @@ CHARS = [
         ("Attack1_17.png", 7, [0, 2, 3, 6]), ("Attack2_40.png", 6, [0, 2, 3, 5]), ("Attack3_31.png", 9, [0, 3, 5, 7]),
         None, ("Take Hit_27.png", 3, [1]), ("Death_45.png", 11, [10])]),
     ("KAEDE", 0.8, lambda h, s, v: (h > 0.88 or h < 0.05) and s > 0.33, [
-        ("Idle_22.png", 8, [0, 3, 5]), ("Run_35.png", 8, [0, 2, 4, 6]), ("Jump_30.png", 2, [0]), ("=", 2),
+        ("Idle_22.png", 8, [0, 3, 5]), ("Run_35.png", 8, [0, 3, 5]), ("Jump_30.png", 2, [0]), ("=", 2),
         ("Attack1_41.png", 6, [0, 2, 3, 5]), ("Attack2_43.png", 6, [0, 2, 3, 5]), None, None,
         ("Take hit_32.png", 3, [1]), ("Death_51.png", 6, [5])]),
     ("ONI", 0.76, lambda h, s, v: 0.58 < h < 0.75 and s > 0.4, [
-        ("Idle_49.png", 4, [0, 1, 2, 3]), ("Run_38.png", 8, [0, 2, 4, 6]), ("Jump_44.png", 2, [0]), ("=", 2),
+        ("Idle_49.png", 4, [0, 1, 2, 3]), ("Run_38.png", 8, [0, 3, 5]), ("Jump_44.png", 2, [0]), ("=", 2),
         ("Attack1_39.png", 4, [0, 1, 2, 3]), ("Attack2_52.png", 4, [0, 1, 2, 3]), None, None,
         ("Take Hit - white silhouette_16.png", 4, [0]), ("Death_5.png", 7, [6])]),
     ("YUKI", 0.84, lambda h, s, v: 0.45 < h < 0.62 and 0.13 < s < 0.4, [
@@ -54,15 +56,15 @@ CHARS = [
         ("EW_Attack.png", 8, [0, 3, 5, 7]), ("=", 4), None, None,
         ("EW_Take Hit.png", 4, [1]), ("EW_Death.png", 5, [4])]),
     ("VEX", 0.58, lambda h, s, v: 0.77 < h < 0.88 and s > 0.6, [
-        ("EW2_Idle.png", 8, [0, 3, 5]), ("EW2_Run.png", 8, [0, 2, 4, 6]), ("EW2_Jump.png", 2, [0]), ("=", 2),
-        ("EW2_Attack1.png", 8, [0, 3, 5, 7]), ("EW2_Attack2.png", 8, [0, 3, 5, 7]), None, None,
+        ("EW2_Idle.png", 8, [0, 3, 5]), ("EW2_Run.png", 8, [0, 3, 5]), ("EW2_Jump.png", 2, [0]), ("=", 2),
+        ("EW2_Attack1.png", 8, [0, 3, 5]), ("EW2_Attack2.png", 8, [0, 3, 5]), None, None,
         ("EW2_Take hit.png", 3, [1]), ("EW2_Death.png", 7, [6])]),
     ("NOX", 1.3, lambda h, s, v: (0.7 < h < 0.86 and s > 0.4) or (0.54 < h < 0.62 and s > 0.45 and v > 0.12), [
         ("NB_NightBorne.png", 23, [0, 3, 6], 0, 5), ("NB_NightBorne.png", 23, [0, 2, 4], 1, 5), ("=", 0), ("=", 0),
         ("NB_NightBorne.png", 23, [0, 4, 7, 10], 2, 5), ("=", 4), None, None,
         ("NB_NightBorne.png", 23, [1], 3, 5), ("NB_NightBorne.png", 23, [22], 4, 5)]),
     ("JIN", 0.67, lambda h, s, v: 0.72 < h < 0.93 and 0.24 < s < 0.46, [
-        ("RO_Ronin_Idle.png", 7, [0, 2, 4]), ("RO_Ronin_Walk.png", 10, [0, 3, 5, 8]), ("RO_Ronin_Jump.png", 6, [1]), ("=", 2),
+        ("RO_Ronin_Idle.png", 7, [0, 2, 4]), ("RO_Ronin_Walk.png", 10, [0, 3, 6]), ("RO_Ronin_Jump.png", 6, [1]), ("=", 2),
         ("RO_Ronin_Attack1.png", 5, [0, 1, 2, 4]), ("RO_Ronin_Attack2.png", 5, [0, 1, 2, 4]), ("RO_Ronin_Ultramove.png", 9, [0, 3, 5, 8]), None,
         ("RO_Ronin_Hurt.png", 2, [1]), ("=", 8)]),
 ]
@@ -73,14 +75,18 @@ PORTRAITS = ["ChatGPT Image 15 Jun 2026, 07.37.01 1_33.png", "ChatGPT Image 11 J
 HEAD_FIX = {"MORG": 7, "VEX": 23}
 HEADX_FIX = {"VEX": 8, "NOX": 34}
 
+# a fighter's own recolours, applied after the outfit: GORO's blade (pale lavender steel) is red
+RECOLOR = {"GORO": lambda h, s, v: (2 if v > 0.72 else 3) if (0.6 < h < 0.82 and s < 0.3 and v > 0.5) else None}
+
 def team_split(rgba, team):
     tv = []
     for y, x in zip(*np.where(rgba[:, :, 3] > 128)):
         hh, ss, vv = colorsys.rgb_to_hsv(*(rgba[y, x, :3] / 255.0))
         if team(hh, ss, vv): tv.append(vv)
-    return float(np.median(tv)) if tv else 0.5
+    if not tv: return (0.4, 0.6)
+    return (float(np.percentile(tv, 33)), float(np.percentile(tv, 67)))
 
-def to_slots(rgba, team, split):
+def to_slots(rgba, team, split, recol=None):
     """RGBA array -> palette slots (0 = transparent)"""
     h, w, _ = rgba.shape
     out = np.zeros((h, w), np.uint8)
@@ -90,9 +96,13 @@ def to_slots(rgba, team, split):
         c = rgba[y, x, :3].astype(float)
         hh, ss, vv = colorsys.rgb_to_hsv(*(c / 255.0))
         if team(hh, ss, vv):
-            out[y, x] = 8 if vv >= split else 6
+            out[y, x] = 8 if vv >= split[1] else (9 if vv >= split[0] else 6)
+        elif recol and recol(hh, ss, vv) is not None:
+            out[y, x] = recol(hh, ss, vv)
         else:
             d = ((N - c) ** 2 * np.array([0.30, 0.59, 0.11])).sum(1)
+            if ss > 0.2 and (hh < 0.14 or hh > 0.95) and vv > 0.25:     # warm (skin, wood, leather): no greys
+                d = d + np.array([1e9 if k in (11, 12) else 0 for k in NEUTRAL])
             out[y, x] = NEUTRAL[int(d.argmin())]
     return out
 
@@ -104,9 +114,29 @@ def cell(spec, i):
     w, h = sheet.width // n, sheet.height // rows
     return sheet.crop((i * w, r * h, (i + 1) * w, (r + 1) * h))
 
+SHARP = int(os.environ.get("SHARP", "2"))      # 0: plain LANCZOS; 1: area; 2: LANCZOS (premultiplied) + sharpen
+
 def scaled(im, s):
-    if abs(s - 1) < 1e-3: return im
-    return im.resize((max(1, round(im.width * s)), max(1, round(im.height * s))), Image.LANCZOS)
+    """scale a sheet cell: premultiplied alpha (no dark fringes), then sharpen and lift contrast
+    and colour so the detail survives the 16-colour palette"""
+    from PIL import ImageFilter, ImageEnhance
+    if SHARP == 0:
+        if abs(s - 1) < 1e-3: return im
+        return im.resize((max(1, round(im.width * s)), max(1, round(im.height * s))), Image.LANCZOS)
+    w, h = max(1, round(im.width * s)), max(1, round(im.height * s))
+    if abs(s - 1) < 1e-3: out = im
+    elif s > 1: out = im.resize((w, h), Image.NEAREST)              # pixel art: no blur when enlarging
+    else:
+        a = np.array(im).astype(float); al = a[:, :, 3:4] / 255; a[:, :, :3] *= al
+        out = Image.fromarray(a.astype(np.uint8), "RGBA").resize((w, h), Image.BOX if SHARP == 1 else Image.LANCZOS)
+        b = np.array(out).astype(float); al = np.maximum(b[:, :, 3:4], 1) / 255
+        b[:, :, :3] = np.clip(b[:, :, :3] / al, 0, 255)
+        out = Image.fromarray(b.astype(np.uint8), "RGBA")
+    rgb = out.convert("RGB")
+    if s < 1: rgb = rgb.filter(ImageFilter.UnsharpMask(radius=1, percent=110, threshold=1))
+    rgb = ImageEnhance.Color(ImageEnhance.Contrast(rgb).enhance(1.12)).enhance(1.15)
+    o = np.array(out); o[:, :, :3] = np.array(rgb)
+    return Image.fromarray(o, "RGBA")
 
 def main():
     os.makedirs(os.path.join(HERE, "fighters"), exist_ok=True)
@@ -136,7 +166,7 @@ def main():
                 fr = fr.crop(bb)
                 # scale around the anchor
                 frs = scaled(fr, s)
-                slots = to_slots(np.array(frs), team, split)
+                slots = to_slots(np.array(frs), team, split, RECOLOR.get(name))
                 ys2, xs2 = np.where(slots > 0)
                 if len(xs2) == 0: slots = np.zeros((1, 1), np.uint8); x0 = y0 = 0
                 else:
@@ -166,6 +196,14 @@ def main():
             assert unlzss(z, len(buf), p) == buf
             frames[i] = (buf, len(buf).to_bytes(2, "little") + z)
         print(CHARS[ci][0], "packed", file=sys.stderr)
+    rawlens = [len(r) for r, _ in frames]
+    fmaxw = max(r[2] | r[3] << 8 for r, _ in frames)
+    fmaxh = max(r[4] | r[5] << 8 for r, _ in frames)
+    dictmax = 0
+    for ci in range(len(CHARS)):
+        k0 = anims[ci * 40]; k1 = anims[(ci * 10 + 4) * 4] + anims[(ci * 10 + 4) * 4 + 2]
+        dictmax = max(dictmax, rawlens[k0] + rawlens[k1])
+    rawmax = max(rawlens + [8 + 48 * 32])                 # frames, and a 48x64 portrait
     frames = [z for _, z in frames]
     sizes = sum(len(z) for z in frames)
     # portraits: 48x64, the outfit in team colours too
@@ -178,7 +216,7 @@ def main():
         im = im.resize((round(W * sc), round(H * sc)), Image.LANCZOS)
         l = (im.width - 48) // 2
         im = im.crop((l, 0, l + 48, 64))
-        sl = to_slots(np.array(im), CHARS[ci][2], splits[ci])
+        sl = to_slots(np.array(im), CHARS[ci][2], splits[ci], RECOLOR.get(CHARS[ci][0]))
         pb = img_buffer(sl)
         ports.append(len(pb).to_bytes(2, "little") + lzss(pb))
         pv = np.zeros((64, 48, 3), np.uint8) + 40
@@ -218,13 +256,18 @@ def main():
     print("heady", heady, "headx", headx, file=sys.stderr)
     print("frames", len(frames), "bytes", sizes, "portraits", sum(len(p) for p in ports), file=sys.stderr)
     L = ["    // ---------- fighter art ----------",
-         "    // LuizMelo's free packs (CC0), NightBorne (CreativeKind), Ronin (epuzohr, CC0) and the user's portraits; built by art/fighters.py.",
+         "    // LuizMelo's free packs (CC0), NightBorne (CreativeKind), Ronin (epuzohr, CC0) and the author's portraits; built by art/fighters.py.",
          "    // Frames are MakeCode image buffers, LZSS-packed after their 2-byte size; FAX - 128 / FAY: where the feet are inside each frame.",
          "    // FAN: per fighter and anim (idle, run, jump, fall, attack 1-4, hurt, death):",
          "    // first frame, frame count, the frame that reaches furthest, its reach",
          "    const FAX = hex`" + bytes(ax).hex() + "`",
          "    const FAY = hex`" + bytes(ay).hex() + "`",
          "    const FAN = hex`" + bytes(anims).hex() + "`",
+         "    // sizes for the game's buffers, allocated once at start (no allocation during play)",
+         "    const FMAXW = %d" % fmaxw,
+         "    const FMAXH = %d" % fmaxh,
+         "    const RAWMAX = %d" % rawmax,
+         "    const DICTMAX = %d" % dictmax,
          "    const HEADY = hex`" + bytes(heady).hex() + "`",
          "    const HEADX = hex`" + bytes(headx).hex() + "`",
          "    const FR = [\n" + ",\n".join("        hex`%s`" % f.hex() for f in frames) + "\n    ]",

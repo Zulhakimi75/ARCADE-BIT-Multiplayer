@@ -7,15 +7,17 @@ Built with MakeCode Arcade on top of **BIT-OS**, the cartridge menu system from 
 
 ![Gameplay](docs/gameplay.gif)
 
-- **10 fighters**, each with two specials and an ultimate. Health, speed, frame data, reach
-  and hitboxes are the same for everyone. Only the moves and the look change.
-- **12 stages**, chosen after the fighters, or set to RANDOM.
+- **10 fighters**, each with two specials and an ultimate of their own: no two fighters share a
+  special or an ultimate. Health, speed, frame data, reach and hitboxes are the same for
+  everyone. Only the moves and the look change.
+- **8 stages**, chosen after the fighters, or set to RANDOM.
 - **VS PLAYER** over radio (2 consoles, 9 rooms) or **VS CPU** (Easy, Normal, Hard) on one console.
 - **Street Fighter-style rules**:
   - guard by holding away from the attacker
   - lows, overheads and throws
   - parries, chain combos, dashes and backsteps
   - special moves that recharge, and one ultimate per match
+  - guarding takes **no damage**, and ultimates can be guarded or parried
 - **After a match**: REMATCH, FIGHTERS, STAGE or QUIT. **Pause** (MENU) has CHANGE FIGHTER.
 - PLAYER 1 is **blue**, PLAYER 2 is **red**. Fighters get an outline so they stand out on every stage.
 
@@ -56,6 +58,7 @@ either cartridge and choose **VS CPU**.
 | FWD + B | throw when close, otherwise heavy kick |
 | FWD + B with a full meter | **ultimate**, once a match |
 | tap away just before a hit lands | **parry** |
+| tap away as the ultimate's cut-in flashes white | **parry the ultimate** |
 | FWD, FWD / BACK, BACK | dash / backstep |
 | A, A, A… on hit | chain combo: jab, jab, kick, special 1 |
 | MENU | pause: resume, move list, change fighter, sound, exit |
@@ -66,16 +69,18 @@ either cartridge and choose **VS CPU**.
 
 | Fighter | Special 1 (FWD+A) | Special 2 (BACK+A) | Ultimate |
 |---|---|---|---|
-| REN | Lance Rush: dashing strike | Rising Arc: invincible anti-air | Crimson Rush |
-| GORO | Sky Splitter: leaping overhead | Ground Wave: wave along the floor | Earthbreaker |
-| KAEDE | Wind Slash: fast projectile | Mist Step: teleport behind | Petal Dance |
-| ONI | Onibi: heavy fire orb | Iron Wall: counter stance | Demon Flame |
-| YUKI | Frost Charge: armoured charge | Ice Spire: spike at a set distance | Blizzard |
-| BRAN | Whirlwind: 3-hit spin | Shield Seize: command grab | Kings Fall |
-| MORG | Fireball: projectile | Flame Pillar: pillar at a set distance | Meteor Storm |
-| VEX | Void Orb: heavy orb | Blink: teleport behind | Void Ray |
-| NOX | Shadow Lunge: dashing strike | Dark Mirror: counter stance | Nightfall |
-| JIN | Falling Leaf: leaping overhead | Rising Moon: invincible anti-air | Iai Storm |
+| REN | Lance Rush: dashing strike | Rising Arc: invincible anti-air | Crimson Rush: dash and flurry |
+| GORO | Sky Splitter: leaping overhead | Ground Wave: wave along the floor | Earthbreaker: floor shockwave |
+| KAEDE | Wind Slash: fast projectile | Mist Step: teleport behind | Petal Dance: clone strikes |
+| ONI | Onibi: slow orb that weaves | Iron Wall: counter stance | Demon Flame: long beam |
+| YUKI | Frost Charge: armoured charge | Ice Spire: spike at a set distance | Blizzard: marching shards |
+| BRAN | Whirlwind: 3-hit spin | Shield Seize: command grab | Kings Fall: leap and slam |
+| MORG | Flame Breath: short fire cone | Fire Wall: burns, stops missiles | Inferno: fire waves both ways |
+| VEX | Void Lob: arcing orb | Void Pull: drags the foe in | Black Hole: pulls and grinds |
+| NOX | Shadow Dive: hop and dive | Dark Siphon: strike that heals | Soul Reap: draining scythe |
+| JIN | Iai Slash: cut through the foe | Kunai: fast low throw | Thousand Cuts: dash and flurry |
+
+![The four newest ultimates: Inferno, Black Hole, Soul Reap, Thousand Cuts](docs/screenshots/ultimates_new.png)
 
 The full rules, frame data and move behaviour are in [docs/MECHANICS.md](docs/MECHANICS.md).
 
@@ -83,8 +88,9 @@ The full rules, frame data and move behaviour are in [docs/MECHANICS.md](docs/ME
 
 ![Stages](docs/screenshots/stages_gallery.png)
 
-Castle, Forest, Village, Harbor, Mountain, Tavern, Market, Graveyard, Crystal Cave, Dungeon,
-Wizard Tower and Inn. RANDOM cycles through all 12 on the stage screen.
+Guardian, Dungeon, Portal, Blood Shrine, Colosseum, Old Arena, Moon Gate and Red Throne.
+RANDOM picks one of the 8 when the match starts. Each stage is stored at 120×60 and drawn at 2× with an
+edge-smoothing upscale (Scale2x), so the art stays crisp but without hard stair-steps.
 
 ## Repository layout
 
@@ -109,8 +115,10 @@ Building from source is covered in [docs/BUILDING.md](docs/BUILDING.md), and the
   - NightBorne by **CreativeKind**
   - Ronin by **epuzohr** (CC0)
   - portraits by the project author
-- Stages: **Fantasy Backgrounds** by blueberry-assets.
+- Stages: eight scenes from two pixel-art sheets supplied by the project author (see
+  [CREDITS.md](CREDITS.md)).
 - Code: Zul (Cytron), with Claude.
 
+What changed in each release is in [docs/CHANGELOG.md](docs/CHANGELOG.md).
 Details and licences are in [CREDITS.md](CREDITS.md). The code is MIT ([LICENSE](LICENSE)).
 The art keeps its own licences.

@@ -21,9 +21,11 @@ All sprites were cut, scaled, recoloured and compressed for the micro:bit by `ar
 
 ## Stage art
 
-**Fantasy Backgrounds (free)** by blueberry-assets: free for commercial games, modification
-allowed, no credit required (credited anyway). The 12 scenes were downscaled and reduced to
-the game's palette by `art/stages.py`. The original pack is not included in this repository.
+The 8 stages are scenes from two 12-scene pixel-art sheets supplied by the project author, cropped
+and reduced to the game's palette by `art/stages.py`. The sheets are not included in this repository,
+and their source and licence are not recorded here: if you know them, or want to replace the stages,
+see [docs/BUILDING.md](docs/BUILDING.md). (Earlier versions used the free *Fantasy Backgrounds* pack by
+blueberry-assets and, in a trial that wasn't kept, CraftPix castle-interior backgrounds.)
 
 ## Hardware
 

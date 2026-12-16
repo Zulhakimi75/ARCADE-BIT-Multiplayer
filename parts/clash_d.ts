@@ -1,32 +1,41 @@
 
     // ---------- fighters: frames from the sprite sheets ----------
     let ox = 0
-    const MAP_P2 = hex`000102030405030702090a0b0c0d0e0f`      // PLAYER 2: the blue outfit turns red
+    const MAP_P2 = hex`0001020304050307020a0a0b0c0d0e0f`      // PLAYER 2: the blue outfit (light, mid, dark) turns red
     const MAP_WHITE = hex`00010101010101010101010101010101`   // a hit flash
-    // frame idx of fighter f, flipped to its facing, in its player's colour; one kept per fighter
     // a fighter's frame as drawn: facing, team colour, hit flash and a 1-pixel outline so it
-    // stands out from the stage (black; on a dark stage, the team's colour). One pixel bigger all round.
+    // stands out from the stage (black; on a dark stage, the team's colour). Painted onto its
+    // side's own image (made once); f.cw x f.chh is the part in use.
+    const slotImg: Image[] = []
+    let silImg: Image = null                                 // scratch: the frame's silhouette
     const silMap = Buffer.create(16)
     function frameImg(f: Fighter, idx: number, white: boolean): Image {
         const key = idx * 8 + (f.face < 0 ? 4 : 0) + (white ? 2 : 0) + (f.side - 1)
-        if (f.ck == key) return f.cimg
-        const im = frameOf(f.def, idx)
-        if (f.face < 0) im.flipX()
-        if (f.side == 2) im.mapRect(0, 0, im.width, im.height, MAP_P2)
-        if (white) im.mapRect(0, 0, im.width, im.height, MAP_WHITE)
-        const sil = im.clone()
-        silMap.fill(ST_DARK[stage] ? (f.side == 2 ? 2 : 8) : 15)
+        const img = slotImg[f.side - 1]
+        if (f.ck == key && f.cimg == img) return img
+        const fr = frameOf(f.def, idx)
+        const w = fr.width
+        const h = fr.height
+        if (f.face < 0) fr.flipX()
+        if (white) fr.mapRect(0, 0, w, h, MAP_WHITE)
+        else if (f.side == 2) fr.mapRect(0, 0, w, h, MAP_P2)
+        // the outline: the team's dark shade (on a dark stage, its light shade)
+        silMap.fill(ST_DARK[stage] ? (f.side == 2 ? 2 : 8) : (f.side == 2 ? 3 : 6))
         silMap[0] = 0
-        sil.mapRect(0, 0, sil.width, sil.height, silMap)
-        const out = image.create(im.width + 2, im.height + 2)
-        out.drawTransparentImage(sil, 0, 1)
-        out.drawTransparentImage(sil, 2, 1)
-        out.drawTransparentImage(sil, 1, 0)
-        out.drawTransparentImage(sil, 1, 2)
-        out.drawTransparentImage(im, 1, 1)
+        silImg.fill(0)
+        silImg.drawTransparentImage(fr, 0, 0)
+        silImg.mapRect(0, 0, w, h, silMap)
+        img.fill(0)
+        img.drawTransparentImage(silImg, 0, 1)
+        img.drawTransparentImage(silImg, 2, 1)
+        img.drawTransparentImage(silImg, 1, 0)
+        img.drawTransparentImage(silImg, 1, 2)
+        img.drawTransparentImage(fr, 1, 1)
+        f.cw = w + 2
+        f.chh = h + 2
         f.ck = key
-        f.cimg = out
-        return out
+        f.cimg = img
+        return img
     }
     function fanim(d: number, a: number): number {
         const o = (d * 10 + a) * 4
@@ -89,15 +98,16 @@
             t.fillRect(dx - f.face * k * 3, FLOOR - 3 - k, 3, 3, 12)
             t.fillRect(dx - f.face * (k * 3 + 6), FLOOR - 2, 2, 2, 12)
         }
-        const idx = pickFrame(f)
+        let idx = pickFrame(f)
+        if (!(idx >= 0 && idx < FR.length)) idx = FAN[f.def * 40]
         const im = frameImg(f, idx, f.flash > 0)
         const axo = FAX[idx] - 128 + 1                                    // +1: the outline
         const fy = FAY[idx] + 1
-        const x = Math.floor(f.x) + ox - (f.face > 0 ? axo : im.width - axo)
+        const x = Math.floor(f.x) + ox - (f.face > 0 ? axo : f.cw - axo)
         const squash = (f.crouch && f.state != ST_JUMP && f.y >= FLOOR - 1 && m < 0) || m == M_LOWP || m == M_SWEEP
         if (squash) {
-            const h2 = Math.floor(im.height * 3 / 4)
-            t.blit(x, Math.floor(f.y) + 1 - Math.floor(fy * 3 / 4), im.width, h2, im, 0, 0, im.width, im.height, true, false)
+            const h2 = Math.floor(f.chh * 3 / 4)
+            t.blit(x, Math.floor(f.y) + 1 - Math.floor(fy * 3 / 4), f.cw, h2, im, 0, 0, f.cw, f.chh, true, false)
         } else t.drawTransparentImage(im, x, Math.floor(f.y) + 1 - fy)
         if (m == M_COUNTER && Math.idiv(control.millis(), 80) % 2 == 0) {     // the stance glows
             const gx = Math.floor(f.x) + ox + f.face * 10
@@ -114,32 +124,22 @@
     }
 
     // the select screen's tiles: each fighter's head and shoulders
-    let tiles: Image[] = []
-    function unpackImgCached(d: number): Image {
-        if (!tiles[d]) {
-            const fr = FAN[(d * 10) * 4]
-            const im = frameOf(d, fr)
-            const tl = image.create(28, 11)
-            tl.drawTransparentImage(im, 14 - HEADX[d], 1 - HEADY[d])
-            tiles[d] = tl
-        }
-        return tiles[d]
-    }
+    const tiles: Image[] = []                                // made by allocPictures
 
     // the big pictures: select screen and ultimate cut-in
     function portrait(d: number, sd: number): Image {
         const k = sd - 1
-        if (portFor[k] == d) return portraits[k]
-        let im: Image
-        if (PORT[d].length > 0) im = unpackImg(PORT[d])
-        else {                                                   // no picture: the idle frame at 2x
-            const fr = FAN[(d * 10) * 4]
-            const src = frameOf(d, fr)
-            im = image.create(48, 64)
-            im.blit(24 - HEADX[d] * 2, 6 - HEADY[d] * 2, src.width * 2, src.height * 2, src, 0, 0, src.width, src.height, true, false)
+        const im = portraits[k]
+        if (portFor[k] == d) return im
+        im.fill(0)
+        const cm = sd == 2 ? MAP_P2 : null
+        if (PORT[d].length > 0) {
+            unpackInto(PORT[d], null, 0, RAW, 0)
+            paintRaw(im, 0, 0, false, cm, 0, false)
+        } else {                                                 // no picture: the idle frame at 2x
+            frameRaw(d, key1(d))
+            paintRaw(im, 24 - HEADX[d] * 2, 6 - HEADY[d] * 2, false, cm, 0, true)
         }
-        if (sd == 2) im.mapRect(0, 0, im.width, im.height, MAP_P2)
-        portraits[k] = im
         portFor[k] = d
         return im
     }
@@ -184,6 +184,36 @@
                 t.fillRect(x - 6, FLOOR - h, 12, h, 15); t.fillRect(x - 5, FLOOR - h + 1, 10, h - 1, c)
                 t.fillRect(x - 2, FLOOR - h + 2, 3, h - 3, 1)
             }
+        } else if (s.kind == 9) {                               // fire wall: flickering columns
+            const fl = Math.idiv(control.millis(), 60)
+            for (let k = 0; k < 4; k++) {
+                const h = 22 + ((k * 7 + fl) % 4) * 4
+                t.fillRect(x - 6 + k * 3, FLOOR - h, 3, h, k % 2 ? 5 : c)
+                t.fillRect(x - 5 + k * 3, FLOOR - h + 6, 1, h - 6, 1)
+            }
+        } else if (s.kind == 10) {                              // void lob: a dark orb with a ring
+            t.fillCircle(x, y, 5, 15); t.drawCircle(x, y, 5, c); t.setPixel(x - 1, y - 2, 1)
+        } else if (s.kind == 11) {                              // inferno wave
+            const fl = Math.idiv(control.millis(), 50) % 3
+            for (let k = 0; k < 5; k++) {
+                const h = 6 + ((k + fl) % 3) * 4
+                t.fillRect(x - 7 + k * 3, FLOOR - h, 2, h, k % 2 ? 5 : c)
+            }
+            t.fillRect(x - 7, FLOOR - 2, 15, 2, 1)
+        } else if (s.kind == 12) {                              // black hole: a swirl
+            const r = 7 + Math.idiv(control.millis(), 80) % 3
+            t.fillCircle(x, y, r + 2, c); t.fillCircle(x, y, r, 15); t.drawCircle(x, y, r + 4, 11)
+            const a = control.millis() / 120
+            t.setPixel(x + Math.floor(Math.cos(a) * (r + 5)), y + Math.floor(Math.sin(a) * (r + 5)), 1)
+        } else if (s.kind == 13) {                              // soul reap: a big scythe crescent
+            for (let k = -11; k <= 11; k++) {
+                const o = Math.floor(Math.sqrt(121 - k * k))
+                const lo = Math.abs(k) < 8 ? Math.floor(Math.sqrt(64 - k * k)) - 4 : o - 1
+                const w = Math.max(1, o - lo)
+                t.fillRect(dir > 0 ? x + lo : x - lo - w + 1, y + k, w, 1, c)
+                t.setPixel(dir > 0 ? x + o : x - o, y + k, 1)
+            }
+            t.fillRect(x - dir * 4, y - 12, 1, 25, 14)
         } else {
             const fl = Math.idiv(control.millis(), 50) % 2
             for (let k = 0; k < 160; k += 8) t.drawLine(k, FLOOR - 2 + ((k >> 3) % 2) * 3, k + 8, FLOOR + 1 - ((k >> 3) % 2) * 3, fl ? 5 : 1)
@@ -274,14 +304,16 @@
         t.fillRect(0, 26, 160, 64, 15)
         const sh = Math.idiv(control.millis(), 30) % 16
         for (let k = -16; k < 176; k += 16) t.fillRect(k + (f.side == 1 ? sh : -sh), 28, 6, 60, c)
-        t.fillRect(0, 26, 160, 2, 5); t.fillRect(0, 88, 160, 2, 5)
+        const cue = ultT < 0.4 ? (ultPar ? 8 : 1) : 5             // the borders flash: the parry window
+        t.fillRect(0, 26, 160, 2, cue); t.fillRect(0, 88, 160, 2, cue)
         const img = portrait(f.def, f.side)
         const px = f.side == 1 ? Math.floor(-48 + u * 54) : Math.floor(160 - u * 54)
         t.drawImage(img, px, 26)
         const rx = f.side == 1 ? 58 : 2
         const nm = UN[f.def]
         t.fillRect(rx, 50, 100, 18, 15)
-        t.print(nm, rx + 50 - nm.length * 4, 55, 5, image.font8)
+        if (nm.length > 12) t.print(nm, rx + 50 - nm.length * 3, 56, 5, image.font5)
+        else t.print(nm, rx + 50 - nm.length * 4, 55, 5, image.font8)
     }
 
     function renderAfter(t: Image) {
@@ -368,7 +400,7 @@
             t.fillRect(x, y, 30, 13, a ? 8 : (b ? 2 : 11))
             if (a && b) t.fillRect(x + 15, y, 15, 13, 2)
             t.fillRect(x + 1, y + 1, 28, 11, 15)
-            if (i < NF) t.drawTransparentImage(unpackImgCached(i), x + 1, y + 1)
+            if (i < NF) t.drawTransparentImage(tiles[i], x + 1, y + 1)
             else t.print("?", x + 12, y + 3, 5, image.font5)
         }
         // the highlighted fighter's specials and ultimate
@@ -388,8 +420,8 @@
         t.fillRect(18, 15, 124, 64, 12)
         buildPrev(shownStage())                       // RANDOM: every stage, in turn
         t.drawImage(prev, 20, 17)
-        if (stagePick >= 12) t.fillRect(18, 15, 124, 2, Math.idiv(control.millis(), 150) % 2 ? 5 : 12)
-        const nm = stagePick < 12 ? ST_NAME[stagePick] : "RANDOM"
+        if (stagePick >= NS) t.fillRect(18, 15, 124, 2, Math.idiv(control.millis(), 150) % 2 ? 5 : 12)
+        const nm = stagePick < NS ? ST_NAME[stagePick] : "RANDOM"
         OS.center(t, nm, 84, 1, image.font8)
         if (host) { t.print("<", 6, 84, 5, image.font8); t.print(">", 146, 84, 5, image.font8) }
         if (!host) OS.center(t, "PLAYER 1 PICKS", 104, 12, image.font5)
@@ -406,13 +438,14 @@
         scene.setBackgroundColor(15)
         for (let i = 0; i < MAXS; i++) shots.push(new Shot())
         for (let i = 0; i < QN; i++) qBuf.push(Buffer.create(19))
+        allocPictures()
         OS.option(function () { return "CHANGE FIGHTER" }, function () { toSelect(); OS.closeMenu() })
         p1 = new Fighter(0, 1)
         p2 = new Fighter(1, 2)
         pick = side == 2 ? 1 : 0
         oPick = side == 2 ? 0 : 1
         cpuPick = side == 2 ? 0 : 1
-        stagePick = 12
+        stagePick = NS
         if (settings.exists("fvroom")) room = settings.readNumber("fvroom")
         if (settings.exists("fvcpu")) cpuLv = settings.readNumber("fvcpu")
         streak = 0
@@ -433,35 +466,36 @@
         scene.createRenderable(0, function (t: Image, c: scene.Camera) { render(t) })
     }
 
+    // the BIT-OS cover: a samurai (JIN, from the Ronin sheet) under a red moon
     export function icon(): Image {
         return img`
-f f f f f f f f f f f f f f f f f f f f f f f f
-f 5 5 5 f f f f f f f f f f f f f f f f 5 5 5 f
-f f f f f f f f f f f f f f f f f f f f f f f f
-f f f f f f f f f f f f f f f f f f f f f f f f
-f f f f f f f f f f f f f f f f f f f f f f f f
-f f f f f f f f d d f f f f d d f f f f f f f f
-f f f f f f f d d d d f f d d d d f f f f f f f
-f f f f f f f d d d d f f d d d d f f f f f f f
-f f f f f f f 8 8 8 8 f f 2 2 2 2 f f f f f f f
-f f f f f 8 8 8 8 8 8 d 5 2 2 2 2 2 2 f f f f f
-f f f f f 8 f 8 8 8 8 d 5 2 2 2 2 f 2 f f f f f
-f f f f f f f 8 8 8 8 f f 2 2 2 2 f f f f f f f
-f f f f f f f f 8 8 f f f f 2 2 f f f f f f f f
-f f f f f f f 8 f f 8 f f 2 f f 2 f f f f f f f
-f f f f f f f 8 f f 8 f f 2 f f 2 f f f f f f f
-f f f f f f 8 8 f f 8 8 2 2 f f 2 2 f f f f f f
+f f f f f 1 1 f f f f f f f f f f f f f f f f f
+f f f f f f 1 1 f f f 8 9 9 9 9 f f f f f f f f
+f f f f f f f 1 1 f f 9 1 1 1 d f 2 f f f f f f
+f f f f f f f f 1 1 f 9 d d 1 d f 2 2 f f f f f
+f f f f f f f f f 1 f f 8 d d 8 f 4 2 2 f f f f
+f f f f f f f f 2 f 9 9 8 8 f 9 8 f 2 2 2 f f f
+f f f f f f f f 2 f c d 8 8 8 8 c f 4 2 2 f f f
+f f f f f f f f 2 f c 8 d d c c c c f 2 2 f f f
+f f f f f f f 2 2 f c c f 8 8 c c c f 4 2 2 f f
+f f f f f f f f 2 f c c c c c c c c f 2 2 f f f
+f f f f f c f f f c c c 8 8 9 8 8 c f 2 2 f f f
+f f f f f f f f 2 f c c 9 9 9 9 9 f 4 2 2 f f f
+f f f f f f c f f f c c c 8 8 c 8 8 f 2 f f f f
+c f f f f f f f f f c 8 8 8 8 c 8 8 9 f f f f f
+f f f f f f f c f f c 8 8 8 c c 8 8 8 f c f f f
+f c f f f f f f f f 8 8 8 8 c c 8 8 8 f f f f f
+f f f f f f f f f c 8 8 8 8 c c 8 8 8 f f c f f
+f f c f f f f f f c 8 8 8 8 c c c 8 8 f f f f f
+f f f f f f f f f f 8 8 8 c 8 c c 8 8 f f f c f
+f f f c f f f f f f f f 8 c c 8 8 f f f f f f f
+f f f f f f f f f f 8 9 f f f 8 9 f f f f f f f
+b b b b b b b b b b f f b b b f f b b b b b b b
 c c c c c c c c c c c c c c c c c c c c c c c c
-c b c c b c c b c c b c c b c c b c c b c c b c
-c c c c c c c c c c c c c c c c c c c c c c c c
-b c c b c c b c c b c c b c c b c c b c c b c c
-c c c c c c c c c c c c c c c c c c c c c c c c
 f f f f f f f f f f f f f f f f f f f f f f f f
-f 2 2 2 f f f f f f f f f f f f f f f f 8 8 8 f
-f f f f f f f f f f f f f f f f f f f f f f f f
-        `
+`
     }
 
-    OS.register(14, "HALLOWED BLADEWORK", "10 fighters, 12 stages", "FIGHT", start, icon,
+    OS.register(14, "HALLOWED BLADEWORK", "10 fighters, 8 stages", "FIGHT", start, icon,
         "A=LIGHT ATTACK;B=HEAVY ATTACK;UP=JUMP;AWAY=BLOCK;DOWN=CROUCH;FWD+A=SPECIAL 1;BACK+A=SPECIAL 2;FWD+B=THROW (CLOSE);ULT=FWD+B AT MAX;PARRY=AWAY AT IMPACT;FWD x2=DASH")
 }

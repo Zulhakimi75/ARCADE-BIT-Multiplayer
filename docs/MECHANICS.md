@@ -13,7 +13,9 @@ All ten fighters share:
 - the **same frame data** for every shared move, and the **same reach and hitboxes**. The weapon
   in the sprite doesn't change the range. The animation is fitted to the move's timing.
 
-Fighters differ only in their **two specials**, their **ultimate** and their **look**.
+Fighters differ only in their **two specials**, their **ultimate** and their **look**. No two
+fighters share a special or an ultimate: all 20 specials and all 10 ultimates are different moves.
+Every attack, ultimates included, can be **guarded, jumped or outrun**, and none is unavoidable.
 
 ## Match structure
 
@@ -23,6 +25,7 @@ Fighters differ only in their **two specials**, their **ultimate** and their **l
 | Match | first to 2 round wins; at most 5 rounds |
 | Double K.O. | both players win the round |
 | Stage width | 240 px (the screen is 160 px and follows the fighters) |
+| Stages | 8, or RANDOM |
 
 ## Guarding (blocking)
 
@@ -34,8 +37,8 @@ Fighters differ only in their **two specials**, their **ultimate** and their **l
 - **Lows** (low punch, sweep) beat standing guard. **Overheads** (Sky Splitter, Falling Leaf)
   beat crouching guard. **Throws** beat both.
 - Blocked hits cause **0.2 s of blockstun**. You keep guarding as long as you hold away.
-- Specials and projectiles do **chip damage** on block: a quarter of their damage. Chip can't
-  K.O. you. Normal attacks do no chip damage.
+- **Guarding takes no damage at all.** There is no chip damage from normals, specials,
+  projectiles or ultimates. A guarded hit still fills the meters (+2 attacker, +3 defender).
 - While an attack or projectile is on its way, holding away makes you **guard on the spot**
   instead of walking off.
 - When you're pinned against a wall (the stage edge or the screen edge), the attacker is **pushed back**
@@ -45,10 +48,14 @@ Fighters differ only in their **two specials**, their **ultimate** and their **l
 
 - **Tap** away (a fresh press) just before an attack connects. The window is **0.15 s**, and a new
   parry can't start until **0.45 s** later. Holding away guards; only a fresh tap parries.
-- A parry beats any attack, including specials, projectiles and **ultimates**:
+- A parry beats any attack, including specials, projectiles and the hits of an **ultimate**:
   - you take no damage, gain **10 meter**, and a gold ring flashes;
   - a nearby attacker is left reeling for **0.45 s**, and an ultimate in progress is cancelled;
   - a parried projectile, beam or wave disappears.
+- **Parrying an ultimate before it starts:** while the cut-in plays, the screen borders turn
+  **white** for the last **0.4 s**. Tap away (a fresh press) in that window and the ultimate is
+  parried: the attacker is stunned for **0.6 s**, and you gain **10 meter** and the gold ring. The
+  CPU tries the same, on HARD about one time in three.
 
 ## Throws
 
@@ -78,26 +85,26 @@ Fighters differ only in their **two specials**, their **ultimate** and their **l
 ## Specials (recharge)
 
 Each special has its own **3-second recharge** after use. The two squares beside your meter show
-which ones are ready. A fighter can have only **one projectile on screen** at a time. If you press a
+which ones are ready. A fighter can have only **one shot on screen** at a time. If you press a
 special that isn't ready, you get a jab instead. Only basic attacks can be thrown out without
-limit.
+limit. **Thrown shots cancel each other** (Wind Slash, Onibi, Kunai and Void Lob); Onibi wins
+against the other three.
 
-| Special | Fighters | What it does | Damage |
-|---|---|---|---|
-| Rush (Lance Rush, Shadow Lunge) | REN, NOX | dashing strike, 210 px/s | 12 |
-| Rising strike (Rising Arc, Rising Moon) | REN, JIN | anti-air uppercut, invincible on start-up, knockdown | 12 |
-| Overhead (Sky Splitter, Falling Leaf) | GORO, JIN | leaping blow: guard it standing | 11 |
-| Ground Wave | GORO | wave that travels along the floor (115 px/s) | 10 |
-| Projectile (Wind Slash) | KAEDE | fast crescent (150 px/s) | 10 |
-| Projectile (Onibi) | ONI | slow fire orb (90 px/s) | 12 |
-| Projectile (Fireball) | MORG | fireball (130 px/s) | 10 |
-| Projectile (Void Orb) | VEX | slow orb (85 px/s) | 12 |
-| Teleport (Mist Step, Blink) | KAEDE, VEX | invincible teleport behind the opponent | — |
-| Counter stance (Iron Wall, Dark Mirror) | ONI, NOX | 0.5 s stance; an attack that hits it triggers a riposte | 12 |
-| Armoured charge (Frost Charge) | YUKI | shoulder charge that absorbs one hit; knockdown | 12 |
-| Pillar (Ice Spire, Flame Pillar) | YUKI, MORG | erupts 56 px in front, never on the opponent | 12 |
-| Whirlwind | BRAN | 3-hit spin that moves forward | 4 × 3 |
-| Command grab (Shield Seize) | BRAN | unblockable grab | 14 |
+| Fighter | FWD + A | What it does | BACK + A | What it does |
+|---|---|---|---|---|
+| REN | Lance Rush | dashing strike, 210 px/s, 10 damage | Rising Arc | anti-air uppercut, invincible on start-up, knockdown, 12 |
+| GORO | Sky Splitter | leaping overhead: guard it standing, 11 | Ground Wave | wave along the floor (115 px/s): jump it, 10 |
+| KAEDE | Wind Slash | fast crescent, 150 px/s, 10 | Mist Step | invincible teleport behind the foe |
+| ONI | Onibi | slow fire orb that weaves up and down, 80 px/s, 10 | Iron Wall | 0.5 s counter stance: an attack that hits it triggers a riposte, 12 |
+| YUKI | Frost Charge | shoulder charge, absorbs one hit, knockdown, 12 | Ice Spire | spike 56 px ahead, never on the foe, 12 |
+| BRAN | Whirlwind | 3-hit spin that moves forward, 4 × 3 | Shield Seize | command grab, 14 (a grab beats guard) |
+| MORG | Flame Breath | short-range cone of fire, 3 hits × 5 | Fire Wall | wall of flame that stands for 1.4 s, burns the foe (9, knockdown) and **destroys missiles** |
+| VEX | Void Lob | arcing orb that bursts where it lands (radius 16), 12 | Void Pull | long reach: **drags the foe in** to 18 px, 7 |
+| NOX | Shadow Dive | hop, then a steep dive at 210 px/s, 14; hard landing (0.2 s) leaves NOX open | Dark Siphon | quick strike, 13; **heals NOX** by half the damage |
+| JIN | Iai Slash | draw cut that **passes through** the foe, 10; long recovery | Kunai | fast low throw, 200 px/s, 7: block it crouching or jump it |
+
+All of them can be guarded, jumped or outrun; none is invincible except Rising Arc's start-up,
+Mist Step and the Iai Slash's cut. The CPU uses every special by distance, not only some.
 
 ## Ultimates (once a match)
 
@@ -105,17 +112,27 @@ limit.
   hit (attacker / defender) and **+10** for a parry. At 100 it flashes.
 - **FWD + B** with a full meter fires your ultimate, **once per match**. After that the meter
   turns grey until the next match.
-- A portrait cut-in plays. Ultimates do about **30 damage**, can be **blocked** (with chip
-  damage) and can be **parried**.
+- A portrait cut-in plays. Ultimates do about **30 damage**. They can be **guarded** (no damage),
+  **parried** (see above) and, for the shots and waves, **jumped or outrun**.
+- The ones that used to be unavoidable catches are **blockable too**. If you are guarding when
+  Crimson Rush or Kings Fall arrives, the ultimate fails and the attacker is left open for 0.5 s.
+  Each of Petal Dance's slashes can be guarded. (Thousand Cuts works the same way as Crimson
+  Rush.)
 
-| Ultimate | Fighters | Behaviour |
+| Ultimate | Fighter | Behaviour |
 |---|---|---|
-| Rush (Crimson Rush, Iai Storm) | REN, JIN | dashes in; on contact, a 7-hit flurry and a launch |
-| Grab (Kings Fall) | BRAN | leaps on the opponent, then a slam |
-| Beam (Demon Flame, Void Ray) | ONI, VEX | a long beam straight ahead, 6 hits |
-| Rain (Blizzard, Meteor Storm) | YUKI, MORG | shards fall in a line that marches forward; you can outrun it |
-| Quake (Earthbreaker) | GORO | a shockwave across the floor; jump it |
-| Clones (Petal Dance, Nightfall) | KAEDE, NOX | shadow strikes from both sides, then a finisher |
+| Crimson Rush | REN | dashes in; on contact, a 7-hit flurry and a launch |
+| Earthbreaker | GORO | a shockwave across the floor; jump it |
+| Petal Dance | KAEDE | shadow strikes from both sides, then a finisher; each slash can be guarded |
+| Demon Flame | ONI | a long beam straight ahead, 6 hits |
+| Blizzard | YUKI | shards fall in a line that marches forward; you can outrun it |
+| Kings Fall | BRAN | leaps on the foe, then a slam; blockable |
+| Inferno | MORG | two walls of fire roll out along the floor in both directions at 130 px/s, 14 each; jump them |
+| Black Hole | VEX | a black hole opens ahead, pulls the foe in and grinds it: 6 hits × 5 |
+| Soul Reap | NOX | a slow scythe (95 px/s) that cuts three times, 3 × 11, and **heals NOX** by half; jump it |
+| Thousand Cuts | JIN | dashes through the foe; if it is not guarded the cuts land: 6 × 3, then a 12-damage finisher |
+
+![Black Hole](screenshots/11_ultimate_black_hole.png)
 
 ## Frame data (shared by every fighter)
 
@@ -141,6 +158,15 @@ recovery in ms, damage, hitbox and flags for each move.
 |---|---|
 | EASY | slow reactions, rarely blocks |
 | NORMAL | blocks often, uses specials and the ultimate |
-| HARD | reacts fast, punishes, anti-airs, and sometimes parries |
+| HARD | reacts fast, punishes, anti-airs, parries blows, and sometimes parries an ultimate's cut-in |
 
-The CPU follows the same rules: the same recharges, one projectile, and one ultimate per match.
+The CPU follows the same rules: the same recharges, one shot at a time, and one ultimate per
+match. It picks specials by range (`SRMIN` / `SRMAX` in `parts/clash_a.ts`).
+
+## Balance testing
+
+Balance was tuned with CPU-vs-CPU matches in the simulator, every fighter against every other
+(about 360 matches per pass, round time 21 s on average). The last full pass put nine of the ten
+fighters between 47% and 61% match wins, with the weakest (NOX) at 29%. NOX's Dark Siphon and
+Shadow Dive were buffed after that pass, and that final change has not been re-measured.
+CPU results are only a guide: a human player can use guards, parries and spacing the CPU doesn't.

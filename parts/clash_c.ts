@@ -17,7 +17,12 @@
         if (rstate >= 4) return
         if (sparkT > 0) sparkT -= dt
         if (shake > 0) shake -= dt
-        if (ultT > 0) { ultT -= dt; return }                  // the cut-in stops the fight
+        if (ultT > 0) {                                       // the cut-in stops the fight...
+            ultT -= dt
+            watchUltParry()                                   // ...but a well-timed guard can still parry it
+            if (ultT <= 0 && ultPar) ultParried()
+            return
+        }
         if (rstate == 2) dt *= rT > 2.0 ? 0.3 : 1               // slow motion on the deciding blow
         doInput(p1, controller.left.isPressed(), controller.right.isPressed(), controller.down.isPressed(), aEdge, bEdge, upEdge, dt)
         aEdge = false; bEdge = false; upEdge = false
@@ -93,26 +98,39 @@
         }
         return false
     }
+    let lastSig = -1
+    let lastAlive = -1
     function hostSend() {
         if (!netSend) return
         sendN++
         if (rstate <= 4) {
             pkF[0] = 0xA2; packF(pkF, 1, p1); packF(pkF, 10, p2)
             netSend(pkF)
-            pkW[0] = 0xA3; pkW[1] = rstate; pkW[2] = round; pkW[3] = c8(Math.ceil(timer))
-            pkW[4] = bannerK | (bannerW << 3) | (perfect ? 32 : 0)
-            pkW[5] = (shake > 0 ? 1 : 0) | (sparkT > 0 ? 2 : 0)
-            pkW[6] = c8(sparkX); pkW[7] = c8(sparkY); pkW[8] = evN; pkW[9] = evM
-            pkW[10] = c8(ultT * 50); pkW[11] = ultBy | ((matchId & 63) << 2); pkW[12] = c8(camX)
-            netSend(pkW)
-            pkS[0] = 0xA5
-            for (let i = 0; i < MAXS; i++) {
-                const s = shots[i]
-                pkS[1 + i * 3] = c8(s.x + 16)
-                pkS[2 + i * 3] = c8(s.y + 32)
-                pkS[3 + i * 3] = s.kind | (s.owner == p2 ? 8 : 0) | (s.alive ? 16 : 0) | ((matchId & 7) << 5)
+            // the world: every other update, or at once when something in it changes
+            const sig = rstate | (round << 3) | (bannerK << 6) | (evN << 9) | (evM << 17) | (ultBy << 25) | (ultT > 0 ? 1 << 27 : 0)
+            if (sig != lastSig || sendN % 2 == 0) {
+                lastSig = sig
+                pkW[0] = 0xA3; pkW[1] = rstate; pkW[2] = round; pkW[3] = c8(Math.ceil(timer))
+                pkW[4] = bannerK | (bannerW << 3) | (perfect ? 32 : 0)
+                pkW[5] = (shake > 0 ? 1 : 0) | (sparkT > 0 ? 2 : 0)
+                pkW[6] = c8(sparkX); pkW[7] = c8(sparkY); pkW[8] = evN; pkW[9] = evM
+                pkW[10] = c8(ultT * 50); pkW[11] = ultBy | ((matchId & 63) << 2); pkW[12] = c8(camX)
+                netSend(pkW)
             }
-            netSend(pkS)
+            // shots: only while there are any, and once more when the last is gone
+            let alive = 0
+            for (let i = 0; i < MAXS; i++) if (shots[i].alive) alive |= 1 << i
+            if (alive != 0 || lastAlive != 0) {
+                lastAlive = alive
+                pkS[0] = 0xA5
+                for (let i = 0; i < MAXS; i++) {
+                    const s = shots[i]
+                    pkS[1 + i * 3] = c8(s.x + 16)
+                    pkS[2 + i * 3] = c8(s.y + 32)
+                    pkS[3 + i * 3] = (s.kind & 15) | (s.owner == p2 ? 16 : 0) | (s.alive ? 32 : 0) | ((matchId & 3) << 6)
+                }
+                netSend(pkS)
+            }
         }
         if (rstate >= 8 || mBurst > 0 || sendN % 8 == 0) {
             if (mBurst > 0) mBurst--
@@ -165,11 +183,11 @@
         if (t == 0xA4 && b.length >= 10) {
             lastIn = control.millis()
             const st = b[1]
-            oPick = b[2] % (NF + 1); oReady = b[3] == 1; stagePick = b[4] % 13; menuSel = b[8] & 3
+            oPick = b[2] % (NF + 1); oReady = b[3] == 1; stagePick = b[4] % (NS + 1); menuSel = b[8] & 3
             if (st <= 4 && b[7] != rMatch) {                       // a new match: same fighters, same stage
                 rMatch = b[7]
                 p1 = new Fighter(b[5] % NF, 1); p2 = new Fighter(b[6] % NF, 2)
-                stage = b[9] % 12
+                stage = b[9] % NS
                 buildBg(stage)
                 for (const s of shots) s.alive = false
                 camX = 40
@@ -193,15 +211,15 @@
             if (rEv >= 0) for (let k = 0; k < 4; k++) if (((b[8] >> (k * 2)) & 3) != ((rEv >> (k * 2)) & 3)) sound(k)
             if (rEv2 >= 0) for (let k = 0; k < 4; k++) if (((b[9] >> (k * 2)) & 3) != ((rEv2 >> (k * 2)) & 3)) sound(k + 4)
             rEv = b[8]; rEv2 = b[9]
-        } else if (t == 0xA5 && ((b[3] >> 5) & 7) == (rMatch & 7)) {
+        } else if (t == 0xA5 && ((b[3] >> 6) & 3) == (rMatch & 3)) {
             for (let i = 0; i < MAXS; i++) {
                 const s = shots[i]
                 const k = b[3 + i * 3]
-                const alive = (k & 16) > 0
+                const alive = (k & 32) > 0
                 if (alive && !s.alive) s.t = 0
                 s.alive = alive
-                s.kind = k & 7
-                s.owner = k & 8 ? p2 : p1
+                s.kind = k & 15
+                s.owner = k & 16 ? p2 : p1
                 s.x = b[1 + i * 3] - 16; s.y = b[2 + i * 3] - 32
             }
         }
@@ -257,7 +275,7 @@
             p = Math.min(NF, ((r + dy + 6) % 6) * 2 + (c + dx + 2) % 2)          // 10 fighters and RANDOM
             if (rstate == 11) cpuPick = p; else pick = p
             OS.blip(880, 20)
-        } else if (rstate == 10 && host && dx != 0) { stagePick = (stagePick + dx + 13) % 13; OS.blip(880, 20) }
+        } else if (rstate == 10 && host && dx != 0) { stagePick = (stagePick + dx + NS + 1) % (NS + 1); OS.blip(880, 20) }
         else if (rstate == 4 && host && dy != 0) { menuSel = (menuSel + dy + 4) % 4; OS.blip(660, 20) }
     }
     // back to the fighter select, from the pause menu (PLAYER 2 asks PLAYER 1's console)
