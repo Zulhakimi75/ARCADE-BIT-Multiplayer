@@ -7,6 +7,21 @@ Built with MakeCode Arcade on top of **BIT-OS**, the cartridge menu system from 
 
 ![Gameplay](docs/gameplay.gif)
 
+## Get the code
+
+| To… | Open this file |
+|---|---|
+| **play** on the first console (PLAYER 1, blue) | [`volume5_player1.ts`](volume5_player1.ts) |
+| **play** on the second console (PLAYER 2, red) | [`volume6_player2.ts`](volume6_player2.ts) |
+| change the **game rules, fighters and moves** | [`parts/clash_a.ts`](parts/clash_a.ts) |
+| change **combat and the CPU** | [`parts/clash_b.ts`](parts/clash_b.ts) |
+| change the **game loop, netcode and menu input** | [`parts/clash_c.ts`](parts/clash_c.ts) |
+| change **drawing, menus and start-up** | [`parts/clash_d.ts`](parts/clash_d.ts) |
+| change the **radio link** | [`src/13_fistlink.ts`](src/13_fistlink.ts) |
+| change **BIT-OS** (home screen, saves, pause menu) | [`src/00_os.ts`](src/00_os.ts) |
+
+The two `volume…ts` files are complete, ready-to-paste programs. Open one, click **Copy raw file** (or **Raw**), and paste it into MakeCode Arcade (see the [Quick start](#quick-start)). The same two files are also in [`cartridges/`](cartridges/). The build script writes both copies, so they're always the same.
+
 - **10 fighters**, each with two specials and an ultimate of their own: no two fighters share a
   special or an ultimate. Health, speed, frame data, reach and hitboxes are the same for
   everyone. Only the moves and the look change.
@@ -36,9 +51,9 @@ You need two micro:bit V2 boards, two Cytron ARCADE:BIT shields, and a computer 
 1. Open [MakeCode Arcade](https://arcade.makecode.com) and start a **New Project**.
 2. Click **Extensions** (in the gear menu, or in the block list), search for **radio** and add it.
 3. Switch to **JavaScript**, open `main.ts`, delete what is there, and paste in all of
-   [`cartridges/volume5_player1.ts`](cartridges/volume5_player1.ts).
+   [`volume5_player1.ts`](volume5_player1.ts).
 4. Click **Download**, choose the **micro:bit V2** hardware, and copy the file to the first micro:bit.
-5. Do the same with [`cartridges/volume6_player2.ts`](cartridges/volume6_player2.ts) for the second micro:bit.
+5. Do the same with [`volume6_player2.ts`](volume6_player2.ts) for the second micro:bit.
 6. Turn both consoles on. On each one, choose **HALLOWED BLADEWORK → NEW GAME → VS PLAYER**,
    using the same **ROOM** number on both. Then PLAYER 1 presses **A: FIGHT!**
 
@@ -95,13 +110,16 @@ edge-smoothing upscale (Scale2x), so the art stays crisp but without hard stair-
 ## Repository layout
 
 ```
+volume5_player1.ts, volume6_player2.ts
+              ready-to-paste MakeCode files (the same as the ones in cartridges/)
 cartridges/   ready-to-paste MakeCode files: volume5_player1.ts, volume6_player2.ts
 src/          00_os.ts (BIT-OS), 13_fistlink.ts (radio link), 14_clash.ts (the game, generated)
 parts/        the game's source: clash_a.ts (rules, roster, data), clash_b.ts (combat, CPU),
               clash_c.ts (game loop, netcode, menus input), clash_d.ts (drawing, menus, startup)
 art/          fighters.py, stages.py: the art pipeline; fighters.ts, stages.ts: its output;
               fighters_src/: source sprite sheets; fighters/, stages/: previews
-tools/        build_clash.py (assembles src/14_clash.ts), build_cartridges.py (the two cartridges)
+tools/        build_clash.py (assembles src/14_clash.ts), build_cartridges.py (the two cartridges,
+              written to cartridges/ and to the top of the repo)
 docs/         TUTORIAL.md, MECHANICS.md, NETCODE.md, BUILDING.md, screenshots, gameplay.gif
 ```
 

@@ -4,6 +4,8 @@
     cartridges/volume5_player1.ts   PLAYER 1 (blue): runs the fight and sends it to PLAYER 2
     cartridges/volume6_player2.ts   PLAYER 2 (red): sends its buttons, draws what PLAYER 1 sends
 
+The same two files are also written to the top of the repo, so they're easy to find.
+
 Each file is BIT-OS (src/00_os.ts) + the game (src/14_clash.ts, made by tools/build_clash.py)
 + the radio link (src/13_fistlink.ts), with the console's side set in VS_SIDE.
 Run tools/build_clash.py first if you changed anything in parts/ or art/.
@@ -35,5 +37,8 @@ if __name__ == "__main__":
     os.makedirs(os.path.join(R, "cartridges"), exist_ok=True)
     for fn, title, note, side in CARTS:
         out = build(title, note, side)
-        open(os.path.join(R, "cartridges", fn), "w").write(out)
-        print("wrote cartridges/" + fn, len(out), "chars")
+        # written twice: cartridges/ and the top of the repo (easy to find on GitHub)
+        for folder in ("cartridges", ""):
+            path = os.path.join(R, folder, fn)
+            open(path, "w").write(out)
+            print("wrote " + os.path.relpath(path, R), len(out), "chars")

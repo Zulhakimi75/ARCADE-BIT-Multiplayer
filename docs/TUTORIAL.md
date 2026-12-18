@@ -8,8 +8,8 @@ This guide covers flashing both consoles, connecting them, and playing a first m
 - 2 × **Cytron ARCADE:BIT** shields, with batteries or USB power.
 - A computer with a browser and a USB cable.
 - The two cartridge files from this repo:
-  - [`cartridges/volume5_player1.ts`](../cartridges/volume5_player1.ts) for PLAYER 1, the blue fighter. This console runs the fight.
-  - [`cartridges/volume6_player2.ts`](../cartridges/volume6_player2.ts) for PLAYER 2, the red fighter.
+  - [`volume5_player1.ts`](../volume5_player1.ts) for PLAYER 1, the blue fighter. This console runs the fight.
+  - [`volume6_player2.ts`](../volume6_player2.ts) for PLAYER 2, the red fighter.
 
 Both files hold the whole game, and either one can play VS CPU alone. For a two-player match,
 flash one of each.

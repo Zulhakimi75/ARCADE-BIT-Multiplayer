@@ -1,6 +1,6 @@
 # Building from source
 
-You only need this to change the game. To play, paste the files in `cartridges/` into MakeCode
+You only need this to change the game. To play, paste `volume5_player1.ts` / `volume6_player2.ts` (at the top of the repo, or in `cartridges/`) into MakeCode
 Arcade (see [TUTORIAL.md](TUTORIAL.md)).
 
 ## Pipeline
@@ -9,7 +9,7 @@ Arcade (see [TUTORIAL.md](TUTORIAL.md)).
 art/fighters_src/*.png ──▶ art/fighters.py ──▶ art/fighters.ts ─┐
 art/stage_src/*.png    ──▶ art/stages.py   ──▶ art/stages.ts   ─┤
 parts/clash_a.ts … clash_d.ts ─────────────────────────────────┴▶ tools/build_clash.py ──▶ src/14_clash.ts
-src/00_os.ts + src/14_clash.ts + src/13_fistlink.ts ──▶ tools/build_cartridges.py ──▶ cartridges/*.ts
+src/00_os.ts + src/14_clash.ts + src/13_fistlink.ts ──▶ tools/build_cartridges.py ──▶ cartridges/*.ts + ./*.ts
 ```
 
 Requirements: Python 3 with `numpy` and `Pillow` (`pip install numpy pillow`).
@@ -18,7 +18,7 @@ Requirements: Python 3 with `numpy` and `Pillow` (`pip install numpy pillow`).
 python3 art/fighters.py                      # only if you changed fighter art or the roster's sheets
 python3 art/stages.py                        # only if you changed stages (needs art/stage_src/, see below)
 python3 tools/build_clash.py                 # parts/ + art/*.ts -> src/14_clash.ts
-python3 tools/build_cartridges.py            # -> cartridges/volume5_player1.ts, volume6_player2.ts
+python3 tools/build_cartridges.py            # -> cartridges/volume5_player1.ts, volume6_player2.ts (+ copies at the top)
 ```
 
 The generated `art/fighters.ts`, `art/stages.ts` and `src/14_clash.ts` are committed, so you can
