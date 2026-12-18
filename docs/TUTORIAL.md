@@ -8,8 +8,8 @@ This guide covers flashing both consoles, connecting them, and playing a first m
 - 2 × **Cytron ARCADE:BIT** shields, with batteries or USB power.
 - A computer with a browser and a USB cable.
 - The two cartridge files from this repo:
-  - [`volume5_player1.ts`](../volume5_player1.ts) for PLAYER 1, the blue fighter. This console runs the fight.
-  - [`volume6_player2.ts`](../volume6_player2.ts) for PLAYER 2, the red fighter.
+  - [`volume5_player1.ts`](../volume5_player1.ts) for PLAYER 1. This console runs the fight.
+  - [`volume6_player2.ts`](../volume6_player2.ts) for PLAYER 2.
 
 Both files hold the whole game, and either one can play VS CPU alone. For a two-player match,
 flash one of each.
@@ -58,12 +58,12 @@ PLAYER 1 shows **A: FIGHT!** once PLAYER 2 is found. PLAYER 2 shows **CONNECTED*
 - Move through the grid with the arrow keys. The bottom panel lists the highlighted fighter's
   two specials and ultimate. The **?** tile picks a fighter at random.
 - Press **A** to lock in. **B** unlocks your pick, or backs out of the screen.
-- Each console shows its own pick in its colour, and the other player's pick as well.
+- Each console shows its own pick (gold) and the other player's pick (white).
 
 ![Stage select](screenshots/05_stage_select.png)
 
 When both players are locked in, PLAYER 1 chooses the stage with LEFT/RIGHT and presses **A**.
-**RANDOM** cycles through all 8 stages until a match starts. PLAYER 2 sees the choice live.
+**RANDOM** picks one of the 5 stages when the match starts. PLAYER 2 sees the choice live.
 
 ## 5. Fight
 
@@ -72,7 +72,8 @@ When both players are locked in, PLAYER 1 chooses the stage with LEFT/RIGHT and 
 - Rounds last 60 seconds. The first player to win **2 rounds** wins the match, and a match lasts at most 5 rounds.
 - The **top bars** show health. Your name is under your bar.
 - The **bottom bar** is your ultimate meter. It fills as you hit and get hit, flashes when full, and
-  turns grey once used. Each player has **one ultimate per match**.
+  turns grey once used. Each player has **one ultimate per round**, and the meter can fill again
+  every round.
 - Guarding costs you **no health**, even against specials and ultimates.
 - The **two small squares** next to the meter are your specials. They're lit when ready and dark while
   recharging, which takes 3 seconds after use.

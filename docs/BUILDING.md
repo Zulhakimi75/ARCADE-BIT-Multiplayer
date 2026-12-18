@@ -5,6 +5,9 @@
 > and `art/fighters.py` and `art/stages.py` still write the **Update 2** formats, so running them
 > would undo those changes. Edit the code in `parts/` and run the two `tools/` scripts as usual;
 > leave the art scripts alone unless they are updated first. Some details below describe Update 2.
+> REN's and GORO's source sheets were removed from `art/fighters_src/`, so `art/fighters.py` (which
+> still lists them in `CHARS`) won't run until they are taken out of it. The previews in
+> `art/fighters/` and `art/stages/` show the Update 3 art.
 
 You only need this to change the game. To play, paste `volume5_player1.ts` / `volume6_player2.ts` (at the top of the repo, or in `cartridges/`) into MakeCode
 Arcade (see [TUTORIAL.md](TUTORIAL.md)).
@@ -47,7 +50,8 @@ edit the game code in `parts/` without running the art scripts.
 
 - Each fighter's sheets are cut, scaled to about 42 px tall, and mapped to the shared 16-colour
   palette. The **outfit** is detected by hue per fighter (see the `CHARS` table) and stored in the
-  blue team slots. At run time, PLAYER 2 recolours blue to red with `MAP_P2`.
+  outfit slots (6, 9, 8). In Update 3, the game maps those slots to each fighter's own colours at run
+  time (`RAMP`; `RAMP_ALT` for PLAYER 2 in a mirror match). `MAP_P2` and the blue/red teams are gone.
 - Grounded frames are anchored so that their **lowest pixel stands on the floor**.
 - Frames are stored as MakeCode image buffers, compressed with **LZSS** (12-bit distance,
   4-bit length, extended lengths). Each fighter's idle frame and its attack-1 key frame are packed

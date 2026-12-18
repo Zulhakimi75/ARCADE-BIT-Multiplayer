@@ -1,5 +1,5 @@
     let ox = 0
-    const RAMPS = hex`060908030a020f0b0c0f0e0d0e05010f0f0b`
+    const RAMPS = hex`060908030a020f0b0c0f0b0e0e05010f0f0b`
     const RAMP = [1, 2, 1, 5, 0, 3, 1, 4, 0, 3]
     const RAMP_ALT = [0, 1, 0, 1, 1, 2, 0, 2, 1, 2]
     const MAP_WHITE = hex`00010101010101010101010101010101`

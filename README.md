@@ -39,10 +39,6 @@ The two `volume…ts` files are complete, ready-to-paste programs. Open one, cli
 - Every fighter wears **their own colours** (no team colours). In a mirror match PLAYER 2's copy wears a
   second set. A 1-pixel outline (light grey on dark stages) keeps fighters clear on every stage.
 
-![Update 3: KAEDE and ONI in their own colours](docs/screenshots/update3_fights.png)
-
-The screenshots below are from Update 2 (blue and red teams, 10 fighters, the older stages).
-
 | | |
 |---|---|
 | ![Fighter select](docs/screenshots/04_fighter_select.png) | ![Stage select](docs/screenshots/05_stage_select.png) |
@@ -100,13 +96,13 @@ either cartridge and choose **VS CPU**.
 | NOX | Shadow Dive: hop and dive | Dark Siphon: strike that heals | Soul Reap: draining scythe |
 | JIN | Iai Slash: cut through the foe | Kunai: fast low throw | Thousand Cuts: dash and flurry |
 
-![The four newest ultimates: Inferno, Black Hole, Soul Reap, Thousand Cuts](docs/screenshots/ultimates_new.png)
+![Four ultimates: Inferno, Black Hole, Soul Reap, Thousand Cuts](docs/screenshots/ultimates_new.png)
 
 The full rules, frame data and move behaviour are in [docs/MECHANICS.md](docs/MECHANICS.md).
 
 ## Stages
 
-![Stages](docs/screenshots/update3_stages.png)
+![Stages](docs/screenshots/stages_gallery.png)
 
 Guardian, Old Arena, Red Throne, Portal and Colosseum. RANDOM picks one of the 5 when the match
 starts. Each stage is the reference art at its own pixels (128×120, no resampling); the arena is
