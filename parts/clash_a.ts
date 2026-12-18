@@ -16,6 +16,7 @@ namespace Clash {
     const F_GRAB = 16
     const F_ARMOR = 32
     const F_INV = 64
+    const F_ULT = 128
     const M_JAB = 0
     const M_KICK = 1
     const M_LOWP = 2
@@ -72,7 +73,7 @@ namespace Clash {
     class Fighter {
         def: number; side: number; x: number; y: number; vx: number; vy: number; face: number
         hp: number; disp: number; state: number; t: number; move: number; hits: number; hitCd: number; stun: number
-        crouch: boolean; back: boolean; wins: number; flash: number; walkT: number
+        crouch: boolean; back: boolean; wins: number; flash: number; walkT: number; exposedT: number
         inDir: number; aiT: number; aiHold: number; meter: number; chain: number; combo: number; comboT: number
         armor: number; inv: boolean; held: boolean; scale: number; landed: boolean; grabT: number; invT: number
         tapDir: number; tapT: number; lastH: number; dashT: number; ck: number; cimg: Image; cidx: number; skipped: boolean; walk: boolean; pb: number
@@ -87,13 +88,13 @@ namespace Clash {
             this.walkT = 0; this.inDir = 0; this.aiT = 0; this.aiHold = 0; this.meter = 0
             this.chain = 0; this.combo = 0; this.comboT = 0; this.armor = 0; this.inv = false; this.held = false
             this.scale = 1; this.tapDir = 0; this.tapT = 0; this.lastH = 0; this.dashT = 0
-            this.landed = false; this.grabT = 0; this.invT = 0; this.ck = -1; this.cimg = null; this.cidx = -1; this.skipped = false; this.walk = false; this.pb = 0
+            this.landed = false; this.grabT = 0; this.invT = 0; this.ck = -1; this.cimg = null; this.cidx = -1; this.skipped = false; this.walk = false; this.pb = 0; this.exposedT = 0
             this.ultUsed = false; this.parryT = 0; this.parryCd = 0; this.parried = 0; this.cd1 = 0; this.cd2 = 0; this.inH = 0; this.cw = 0; this.chh = 0
         }
     }
     class Shot {
         x: number; y: number; vx: number; vy: number; kind: number; owner: Fighter; alive: boolean
-        dmg: number; hits: number; t: number; cd: number; dir: number
+        dmg: number; hits: number; t: number; cd: number; dir: number; ult: boolean
         rx: number; ry: number; rxT: number; gvx: number; gvy: number
         constructor() {
             this.x = 0; this.y = 0; this.vx = 0; this.vy = 0; this.kind = 0; this.owner = null; this.alive = false; this.dmg = 0; this.hits = 0; this.t = 0; this.cd = 0

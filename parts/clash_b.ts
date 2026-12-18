@@ -243,6 +243,7 @@
         bannerK = 0
         ultT = 0
         ultPar = false
+        ultLock = false
         parryMsgT = 0
         clearEdges()
         rstate = 0
@@ -365,15 +366,22 @@
         ultT = 1.3
         ultBy = f.side
         ultPar = false
+        ultLock = other(f).state == ST_ATTACK
         ultH = 9
         ev(3)
+    }
+    let ultLock = false
+    function ultCatch() {
+        const d = other(ultBy == 2 ? p2 : p1)
+        ultLock = false
+        d.move = -1; d.state = ST_HIT; d.stun = 2.2; d.exposedT = 2.2; d.vx = 0; d.inv = false; d.armor = 0
     }
     const PARRY_WIN = 0.45
     let ultPar = false
     let ultH = 9
     let parryMsgT = 0
     function watchUltParry() {
-        if (ultPar) return
+        if (ultPar || ultLock) return
         const a = ultBy == 2 ? p2 : p1
         const d = other(a)
         if (d == p2 && !link) {
@@ -402,6 +410,7 @@
             s.alive = true; s.owner = f; s.kind = kind; s.x = x; s.y = y; s.vx = vx; s.vy = vy
             s.dmg = dmg; s.hits = hits; s.t = 0; s.cd = 0
             s.dir = vx > 0 ? 1 : (vx < 0 ? -1 : f.face)
+            s.ult = f.state == ST_ATTACK && f.move == M_ULT
             return s
         }
         return null
@@ -439,10 +448,11 @@
             ev(6)
             return
         }
-        const side = blowSide(att, tgt, shot, hx)
+        const ultHit = (flags & F_ULT) != 0 || (!shot && att.move == M_ULT)
+        const side = blowSide(att, tgt, shot && !ultHit, hx)
         const kb = -side
         const heightOk = !((flags & F_LOW) && !tgt.crouch) && !((flags & (F_AIR | F_OVER)) && tgt.crouch)
-        const blocking = grounded(tgt) && !tgt.held && heightOk &&
+        const blocking = grounded(tgt) && !tgt.held && tgt.exposedT <= 0 && heightOk &&
             (tgt.state == ST_BLOCK || (tgt.state == ST_IDLE && tgt.inH == -side))
         if (blocking) {
             tgt.state = ST_BLOCK
@@ -452,13 +462,13 @@
             gain(tgt, 3)
             gain(att, 2)
             ev(1)
-        } else if (tgt.armor > 0 && tgt.state == ST_ATTACK && !(flags & F_KD)) {
+        } else if (tgt.armor > 0 && tgt.state == ST_ATTACK && !(flags & F_KD) && !ultHit) {
             tgt.armor--
             tgt.hp = Math.max(0, tgt.hp - Math.ceil(dmg / 2))
             tgt.flash = 0.1
             ev(1)
         } else {
-            const scale = tgt.state == ST_HIT || tgt.state == ST_DOWN ? Math.max(0.5, 1 - att.combo * 0.1) : 1
+            const scale = ultHit ? 1 : (tgt.state == ST_HIT || tgt.state == ST_DOWN ? Math.max(0.5, 1 - att.combo * 0.1) : 1)
             const d = Math.ceil(dmg * scale)
             tgt.hp = Math.max(0, tgt.hp - d)
             att.combo = att.comboT > 0 ? att.combo + 1 : 1
@@ -468,6 +478,7 @@
             tgt.flash = 0.1
             tgt.stun = stunMs / 1000
             tgt.armor = 0
+            tgt.exposedT = 0
             if (!tgt.held) {
                 tgt.move = -1
                 if ((flags & F_KD) || !grounded(tgt)) { tgt.state = ST_DOWN; tgt.vy = -150; tgt.vx = kb * push; tgt.stun = 0.9 }
@@ -560,7 +571,7 @@
         const t = f.t
         let done = 1.0
         if (u == 0) {
-            if (t >= 0.12 && f.hits == 0) { f.hits = 1; spawn(f, 4, f.x + f.face * 12, f.y - 26, 0, 0, 5, 6); shake = 0.3 }
+            if (t >= 0.12 && f.hits == 0) { f.hits = 1; spawn(f, 4, f.x + f.face * 12, f.y - 26, 0, 0, 5, 5); shake = 0.3 }
             done = 1.1
         } else if (u == 1) {
             if (f.grabT <= 0) {
@@ -593,14 +604,16 @@
             } else {
                 f.grabT += dt
                 o.x = clampX(f.x + f.face * 8); o.y = f.y - 22
-                if (f.grabT > 0.2 && grounded(f) && f.hits == 0) { f.hits = 1; o.y = FLOOR; release(f, o, 28); shake = 0.4 }
+                if (f.grabT > 0.2 && grounded(f) && f.hits == 0) { f.hits = 1; o.y = FLOOR; release(f, o, 25); shake = 0.4 }
                 done = f.hits ? 0 : 9
             }
         } else if (u == 3) {
             const n = Math.floor(t / 0.16)
-            if (t > 0.1 && n > f.hits && f.hits < 6) {
+            if (t > 0.1 && n > f.hits && f.hits < 5) {
                 f.hits++
-                spawn(f, 5, clampX(f.x + f.face * (24 + f.hits * 14)), -12, 0, 170, 6, 1)
+                const reach = 24 + f.hits * 14
+                const gap = (o.x - f.x) * f.face
+                spawn(f, 5, gap > 0 && gap <= reach ? o.x : clampX(f.x + f.face * reach), -12, 0, 170, 5, 1)
             }
             done = 1.4
         } else if (u == 4) {
@@ -609,15 +622,15 @@
         } else if (u == 6) {
             if (t >= 0.25 && f.hits == 0) {
                 f.hits = 1
-                spawn(f, 11, f.x + 10, FLOOR - 4, 130, 0, 14, 1); spawn(f, 11, f.x - 10, FLOOR - 4, -130, 0, 14, 1)
+                spawn(f, 11, f.x + 10, FLOOR - 4, 130, 0, 25, 1); spawn(f, 11, f.x - 10, FLOOR - 4, -130, 0, 25, 1)
                 shake = 0.3; ev(4)
             }
             done = 1.0
         } else if (u == 7) {
-            if (t >= 0.2 && f.hits == 0) { f.hits = 1; spawn(f, 12, clampX(f.x + f.face * 56), FLOOR - 22, 0, 0, 5, 6); ev(5) }
+            if (t >= 0.2 && f.hits == 0) { f.hits = 1; spawn(f, 12, clampX(f.x + f.face * 56), FLOOR - 22, 0, 0, 5, 5); ev(5) }
             done = 0.8
         } else if (u == 8) {
-            if (t >= 0.2 && f.hits == 0) { f.hits = 1; spawn(f, 13, f.x + f.face * 16, FLOOR - 16, f.face * 95, 0, 11, 3); ev(5) }
+            if (t >= 0.2 && f.hits == 0) { f.hits = 1; spawn(f, 13, f.x + f.face * 16, FLOOR - 16, f.face * 95, 0, 8, 3); ev(5) }
             done = 0.8
         } else if (u == 9) {
             if (f.grabT <= 0) {
@@ -635,8 +648,8 @@
                 const n = Math.floor((f.grabT - 0.45) / 0.1)
                 if (n >= 0 && n > f.hits - 1 && f.hits < 7) {
                     f.hits++
-                    if (f.hits < 7) applyHit(f, o, 3, 0, 300, 0, o.x, o.y - 24 + randint(-6, 6), false)
-                    else { o.held = false; applyHit(f, o, 12, F_KD, 600, 100, o.x, o.y - 20, false); shake = 0.3 }
+                    if (f.hits < 7) applyHit(f, o, 2, 0, 300, 0, o.x, o.y - 24 + randint(-6, 6), false)
+                    else { o.held = false; applyHit(f, o, 13, F_KD, 600, 100, o.x, o.y - 20, false); shake = 0.3 }
                     ev(7)
                 }
                 done = f.hits >= 7 && f.grabT > 1.4 ? 0 : 9
@@ -650,9 +663,9 @@
                 f.x = clampX(o.x + sideX * 20); f.face = o.x > f.x ? 1 : -1
                 if (grounded(o)) {
                     if (parry(f, o, false)) { f.state = ST_HIT; return }
-                    if (guarding(o, f.x)) applyHit(f, o, 4, 0, 300, 0, o.x, o.y - 22, false)
-                    else if (f.hits < 5) { o.held = true; o.state = ST_HIT; o.stun = 9; applyHit(f, o, 4, 0, 300, 0, o.x, o.y - 22, false) }
-                    else { o.held = false; applyHit(f, o, 14, F_KD, 600, 100, o.x, o.y - 22, false) }
+                    if (guarding(o, f.x)) applyHit(f, o, f.hits < 5 ? 3 : 13, 0, 300, 0, o.x, o.y - 22, false)
+                    else if (f.hits < 5) { o.held = true; o.state = ST_HIT; o.stun = 9; applyHit(f, o, 3, 0, 300, 0, o.x, o.y - 22, false) }
+                    else { o.held = false; applyHit(f, o, 13, F_KD, 600, 100, o.x, o.y - 22, false) }
                     ev(7)
                 }
             }
@@ -691,7 +704,8 @@
         } else if (f.state == ST_HIT || f.state == ST_BLOCK) {
             f.stun -= dt
             f.vx *= 0.85
-            if (f.stun <= 0) f.state = ST_IDLE
+            if (f.exposedT > 0) f.exposedT -= dt
+            if (f.stun <= 0) { f.state = ST_IDLE; f.exposedT = 0 }
         } else if (f.state == ST_DOWN) {
             f.stun -= dt
             if (onGround) f.vx *= 0.8
@@ -797,7 +811,7 @@
                 if (canHit && inFront && s.cd <= 0 && s.hits > 0 && o.y > s.y - 8 && o.y - 40 < s.y + 8) {
                     if (parry(s.owner, o, true)) { s.alive = false; continue }
                     s.hits--; s.cd = 0.11
-                    applyHit(s.owner, o, s.dmg, s.hits == 0 ? F_KD : 0, 300, s.hits == 0 ? 120 : 10, o.x, s.y, true)
+                    applyHit(s.owner, o, s.dmg, (s.ult ? F_ULT : 0) | (s.hits == 0 ? F_KD : 0), 300, s.hits == 0 ? 120 : 10, o.x, s.y, true)
                 }
                 for (const x of shots) if (x.alive && x.owner != s.owner && missile(x.kind)) x.alive = false
                 if (s.t > 0.85) s.alive = false
@@ -806,7 +820,7 @@
             if (s.kind == 6) {
                 if (canHit && s.hits > 0 && s.t > 0.15 && s.t < 0.5 && Math.abs(o.x - s.x) < 11) {
                     s.hits = 0
-                    applyHit(s.owner, o, s.dmg, F_KD, 500, 30, s.x, o.y - 20, true)
+                    applyHit(s.owner, o, s.dmg, (s.ult ? F_ULT : 0) | (F_KD), 500, 30, s.x, o.y - 20, true)
                 }
                 if (s.t > 0.65) s.alive = false
                 continue
@@ -814,14 +828,14 @@
             if (s.kind == 7) {
                 if (canHit && s.hits > 0 && s.t > 0.05 && grounded(o)) {
                     s.hits = 0
-                    applyHit(s.owner, o, s.dmg, F_LOW | F_KD, 600, 90, o.x, FLOOR - 4, true)
+                    applyHit(s.owner, o, s.dmg, (s.ult ? F_ULT : 0) | (F_LOW | F_KD), 600, 90, o.x, FLOOR - 4, true)
                 }
                 if (s.t > 0.6) s.alive = false
                 continue
             }
             if (s.kind == 9) {
                 for (const x of shots) if (x.alive && x.owner != s.owner && missile(x.kind) && Math.abs(x.x - s.x) < 9) { x.alive = false; sparkX = x.x; sparkY = x.y; sparkT = 0.1 }
-                if (canHit && s.hits > 0 && Math.abs(o.x - s.x) < 9 && o.y > FLOOR - 34) { s.hits = 0; applyHit(s.owner, o, s.dmg, F_KD, 400, 80, s.x, o.y - 18, true) }
+                if (canHit && s.hits > 0 && Math.abs(o.x - s.x) < 9 && o.y > FLOOR - 34) { s.hits = 0; applyHit(s.owner, o, s.dmg, (s.ult ? F_ULT : 0) | (F_KD), 400, 80, s.x, o.y - 18, true) }
                 if (s.t > 1.4) s.alive = false
                 continue
             }
@@ -829,7 +843,7 @@
                 if (canHit && grounded(o) && !o.held) o.x = clampX(o.x + (s.x > o.x ? 42 : -42) * dt)
                 if (canHit && s.cd <= 0 && s.hits > 0 && Math.abs(o.x - s.x) < 14) {
                     s.hits--; s.cd = 0.2
-                    applyHit(s.owner, o, s.dmg, s.hits == 0 ? F_KD : 0, 300, s.hits == 0 ? 100 : 0, s.x, o.y - 20, true)
+                    applyHit(s.owner, o, s.dmg, (s.ult ? F_ULT : 0) | (s.hits == 0 ? F_KD : 0), 300, s.hits == 0 ? 100 : 0, s.x, o.y - 20, true)
                 }
                 if (s.t > 1.4) s.alive = false
                 continue
@@ -843,7 +857,7 @@
             if (s.kind == 5 && s.y >= FLOOR - 2) { s.alive = false; sparkX = s.x; sparkY = FLOOR - 2; sparkT = 0.1; continue }
             if (s.kind == 10 && s.y >= FLOOR - 4) {
                 s.alive = false; sparkX = s.x; sparkY = FLOOR - 6; sparkT = 0.15
-                if (canHit && Math.abs(o.x - s.x) < 16 && grounded(o)) applyHit(s.owner, o, s.dmg, 0, 320, 70, s.x, FLOOR - 10, true)
+                if (canHit && Math.abs(o.x - s.x) < 16 && grounded(o)) applyHit(s.owner, o, s.dmg, (s.ult ? F_ULT : 0) | (0), 320, 70, s.x, FLOOR - 10, true)
                 continue
             }
             if (s.x < -16 || s.x > ARENA + 16) { s.alive = false; continue }
@@ -859,9 +873,9 @@
             if (!s.alive || !canHit) continue
             if (s.kind == 13) {
                 if (s.cd <= 0 && s.hits > 0 && Math.abs(o.x - s.x) < 12 && o.y > FLOOR - 30) {
-                    s.hits--; s.cd = 0.25
+                    s.hits--; s.cd = s.ult ? 0.09 : 0.25
                     const hp0 = o.hp
-                    applyHit(s.owner, o, s.dmg, s.hits == 0 ? F_KD : 0, 300, s.hits == 0 ? 100 : 20, s.x, o.y - 16, true)
+                    applyHit(s.owner, o, s.dmg + (s.ult && s.hits == 0 ? 1 : 0), (s.ult ? F_ULT : 0) | (s.hits == 0 ? F_KD : 0), 300, s.hits == 0 ? 100 : 20, s.x, o.y - 16, true)
                     s.owner.hp = Math.min(MAXHP, s.owner.hp + Math.idiv(hp0 - o.hp, 2))
                 }
                 continue
@@ -873,7 +887,7 @@
             else hit = hit && s.y > o.y - (o.crouch ? 26 : 40) && s.y < o.y + 2
             if (hit) {
                 s.alive = false
-                applyHit(s.owner, o, s.dmg, s.kind == 3 || s.kind == 1 ? F_LOW : (s.kind == 11 ? F_KD : 0), s.kind == 2 ? 420 : 300, 60, s.x, s.y, true)
+                applyHit(s.owner, o, s.dmg, (s.ult ? F_ULT : 0) | (s.kind == 3 || s.kind == 1 ? F_LOW : (s.kind == 11 ? F_KD : 0)), s.kind == 2 ? 420 : 300, s.kind == 5 && s.ult ? 0 : 60, s.x, s.y, true)
             }
         }
     }

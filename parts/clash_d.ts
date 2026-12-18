@@ -407,7 +407,7 @@
         t.fillRect(0, 26, 160, 64, 15)
         const sh = Math.idiv(control.millis(), 30) % 16
         for (let k = -16; k < 176; k += 16) t.fillRect(k + (f.side == 1 ? sh : -sh), 28, 6, 60, c)
-        const cue = ultT < PARRY_WIN ? (ultPar ? 8 : (Math.idiv(control.millis(), 60) % 2 ? 1 : 5)) : 5
+        const cue = ultT < PARRY_WIN && !ultLock ? (ultPar ? 8 : (Math.idiv(control.millis(), 60) % 2 ? 1 : 5)) : 5
         t.fillRect(0, 26, 160, 2, cue); t.fillRect(0, 88, 160, 2, cue)
         const img = portrait(f.def, f.side)
         const px = f.side == 1 ? Math.floor(-48 + u * 54) : Math.floor(160 - u * 54)

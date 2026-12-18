@@ -26,7 +26,7 @@
             ultT -= dt / PACE
             watchUltParry()
             clearEdges()
-            if (ultT <= 0) { ultT = 0; if (ultPar) ultParried() }
+            if (ultT <= 0) { ultT = 0; if (ultPar) ultParried(); else if (ultLock) ultCatch() }
             return
         }
         if (rstate == 2) dt *= rT > 2.0 ? 0.3 : 1
@@ -126,7 +126,7 @@
     function sendWorld() {
         pkW[0] = 0xA3; pkW[1] = rstate; pkW[2] = round; pkW[3] = c8(Math.ceil(timer))
         pkW[4] = bannerK | (bannerW << 3) | (perfect ? 32 : 0) | (parryMsgT > 0 ? 64 : 0) | (ultPar ? 128 : 0)
-        pkW[5] = (shake > 0 ? 1 : 0) | (sparkT > 0 ? 2 : 0)
+        pkW[5] = (shake > 0 ? 1 : 0) | (sparkT > 0 ? 2 : 0) | (ultLock ? 4 : 0)
         pkW[6] = c8(sparkX); pkW[7] = c8(sparkY); pkW[8] = evN; pkW[9] = evM
         pkW[10] = c8(ultT * 50); pkW[11] = ultBy | ((matchId & 63) << 2); pkW[12] = c8(camX)
         netSend(pkW)
@@ -241,6 +241,7 @@
             parryMsgT = b[4] & 64 ? Math.max(parryMsgT, 0.3) : 0
             ultPar = (b[4] & 128) > 0
             if (b[5] & 1) shake = 0.1
+            ultLock = (b[5] & 4) > 0
             sparkT = b[5] & 2 ? 0.1 : 0
             sparkX = b[6]; sparkY = b[7]
             ultT = b[10] / 50; ultBy = b[11] & 3; camX = b[12]

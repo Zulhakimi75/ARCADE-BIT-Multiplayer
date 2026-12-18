@@ -16,6 +16,7 @@ namespace Clash {
     const F_GRAB = 16
     const F_ARMOR = 32
     const F_INV = 64
+    const F_ULT = 128
     const M_JAB = 0
     const M_KICK = 1
     const M_LOWP = 2
@@ -72,7 +73,7 @@ namespace Clash {
     class Fighter {
         def: number; side: number; x: number; y: number; vx: number; vy: number; face: number
         hp: number; disp: number; state: number; t: number; move: number; hits: number; hitCd: number; stun: number
-        crouch: boolean; back: boolean; wins: number; flash: number; walkT: number
+        crouch: boolean; back: boolean; wins: number; flash: number; walkT: number; exposedT: number
         inDir: number; aiT: number; aiHold: number; meter: number; chain: number; combo: number; comboT: number
         armor: number; inv: boolean; held: boolean; scale: number; landed: boolean; grabT: number; invT: number
         tapDir: number; tapT: number; lastH: number; dashT: number; ck: number; cimg: Image; cidx: number; skipped: boolean; walk: boolean; pb: number
@@ -87,13 +88,13 @@ namespace Clash {
             this.walkT = 0; this.inDir = 0; this.aiT = 0; this.aiHold = 0; this.meter = 0
             this.chain = 0; this.combo = 0; this.comboT = 0; this.armor = 0; this.inv = false; this.held = false
             this.scale = 1; this.tapDir = 0; this.tapT = 0; this.lastH = 0; this.dashT = 0
-            this.landed = false; this.grabT = 0; this.invT = 0; this.ck = -1; this.cimg = null; this.cidx = -1; this.skipped = false; this.walk = false; this.pb = 0
+            this.landed = false; this.grabT = 0; this.invT = 0; this.ck = -1; this.cimg = null; this.cidx = -1; this.skipped = false; this.walk = false; this.pb = 0; this.exposedT = 0
             this.ultUsed = false; this.parryT = 0; this.parryCd = 0; this.parried = 0; this.cd1 = 0; this.cd2 = 0; this.inH = 0; this.cw = 0; this.chh = 0
         }
     }
     class Shot {
         x: number; y: number; vx: number; vy: number; kind: number; owner: Fighter; alive: boolean
-        dmg: number; hits: number; t: number; cd: number; dir: number
+        dmg: number; hits: number; t: number; cd: number; dir: number; ult: boolean
         rx: number; ry: number; rxT: number; gvx: number; gvy: number
         constructor() {
             this.x = 0; this.y = 0; this.vx = 0; this.vy = 0; this.kind = 0; this.owner = null; this.alive = false; this.dmg = 0; this.hits = 0; this.t = 0; this.cd = 0
@@ -212,9 +213,9 @@ namespace Clash {
         hex`001efff00000f0fff0ffffd7f00f000130ff0c0000bbff00b0000b0bbbb444ff4b444444b4bbb00b7fbbb0bb00bbffff25002e0150f0f0ff2e10f03310192075ff1720b00d00b0bb0b4100c74044b40c000e104200bb00a4520065000f40707210f052200fb1ff18404c402b00000b3600fb1dff0130bb04bb1d5034104040c07020b7004620072040301800bbbbcfb0004b44b00001304fbb234b0b5400ae1068600f80404d40ec4b2040200ff0c6100b4bf47e1601fbfbbfbbbbfb87002fbf44b00b5600f0c1407a30f08640c12057603e11b0b0b04bfd44b810f4bb4b4b4bbb9dbb890044b4b05511ef20b0824040b0781046209740c06040007bae09004bffbb01004bc810440b04b03800f081717041404014017c2261b90100004b04bfbb00de0401b44b4bb48100fb44901720c25146d040500b2100a1104071f43501bc0001124bb44b41004f4bbb0bb0950140c00b8030c50fc8200ba00080207900fbff227e10b43e1005103800bb83010302c031223922be307f908b222610bb4bd3ffbffb00030244ff00444b240b0205020b63006a610f404041b037fbfff05e1144047602b600783f004600c3124fffbbb48100f09e02fff0027e91e801b0f4f4bfca3d10b404104401000600fbf0014485028b0132108a108520b94186600cbd11bf00f4ff4030fe108400c80006c1004b044402f132456211433e820d0f8020bf003f0139117e20c200014b82014302360333b140b080103e12e0f6107900bd303f114000f0bbb402c303f02b02b290ba424b52ff004000934bfb3702bf0074fc304110bb8f4bbfbf4be201f603f0a00f01bf0f804010a7027a0176017b02b710394bc0100212bf4fbbc3323080e8d1b20f30a601443e217b777723444483008520c4124f71337e82680f3094944020b47f1074743f007a4100474140b4ffbfb08100f231a0f000a28f400bb0b4bfc54b76027740400321ce00ff4f00800100517e516f02409000217103b402f577793074c2104747444b094b4010f2800b492000c11613f901c437017820774500c7008b20bbfb3f4fbf0b0ff0fb6b64fa342c4c725d60b0fb71017436000120997444104030b00b8091ba34fb510f4f504040c1104b4020473f1001473c104b214000e3230095c1e2001320fa0337018020c11080207740109902527273f08755c2400fe0550b4001803a21be2085004050005273b3c0c0b028402140200061b440700bf2614063ed0f4a83ffb0ff0140b7bb943f40c320cc80304b40000123005801e08975bc254047404074401043c7ccc0808032ba840e94b00f428540c02074f92040104081b2740ba0ff634fe30031bf1080904b4071b044b5a0c5e0b034067432fe10cc805141f44002001240f50a8001c010bbbf2082be30cc4312c0a101f0094e04c0407b1e4020c7c7cc7c431280309d110800e2cfd180407b806007028030c020204023c3f106ce027c17ee047b37023d210c80004040bb4f71d4cf144fd6001318c00040608070bbbfda054054c5710a8fb50f3f16b4ff03401140c040f10302c0c4bf55004002fe22c04000715506504000764040e17c39bb8031744050057c4040474000c307807400e25e580240217480604080000640e30e913f02124022b7802001b047c042e21540f006c81d27fd164020473e80c1144b4f001b00a315353a4038c0901c42ba088090940535c042b0a325fb3a218e610bf240c6bb40317fa076444b0b814f021a8011af638060aa5a8022408072174080ff22c032231401604c11f0923955ff7c290012b00032be807744403680100b22093f40f0000f801012071bbfb502b506fb002340347f400a4723670417f4400100019a39170b09f08010ce590b330b1400c001e502184080fd51c010bfb081034010e318c1bb6d017f1838413e00b50bfb0fc5bf8012bb4055c6504a2704bf8040078040c9200e134050e01b40100f00240140650461062980000002c06040b00c1b09f701f40f000340060005f536423c31774b198001d80ca402bf230010ae008011b0078050bb40200023802494f6377d2047c539f400118010b4262c10bffbc03cf747bb4110350c222312b03509bc4901694b8011e4225fff4fb40bb08d0bfb7c2004804052100b40004076c2504a30804182403044cf1dc1000e797f008040bf62c022bf783ac7208169fbbf803340180001204008343a3323f62b444017828a00bffd093b3a8a1010140c00f011bf40230b0d4121fb7a288521400034c120c010f03d0dfbbf03187b5b28430b0500c0110b3b130f900e6c22c00c2ec6334010c0300b004010fbbf00e62156311d30c000a5128020ff00ad2290461cd419c020b51df0c11b4000ff400220280039200700b7011b00b0341302cb0db040223e03b10b80304101b612f1ffc90240008b33bfff4fff07fbbbff460e610072132b248000030b0bc010f133f50bea1dab20351e42ff01f0a20201905c22f301fb6d0a08402113208b1d0fc001fa130011772901fbbc1fc501ba1001d03203c00700611092108003890d4000b42010771dc117c70f0bbb6a0141404a800bff085d0340009320bfc030bf308031390415f41110bf0312b0a4017014c05008b4011e1840064453201201ff40c01009fb681079030f501240004e04383000ea12ef13d60115009d008030d21ef42400d00c4000d443a40b5e0584020636c330105a24df13be04030c0b002180500001020f25fbe3409200040a28187921bb001248200b3c001610ff80115032d90140fe114e453f40c002e0b6e0e70b0b020080200003ca65800180600b0452019b200e01d0f4ffb0ba066c503136b30880c0b0521319240d1922135e6a2215f02032020f53652044114271fb0e12c31a00e336b02a341428682c125b0ffe21b9010402254300bfa3200e211248198f62a7423f01fff221e6010900e5c00f191014987849e00bc000b438512801c23280ff11d580b720c01069db2b75d1210bf8bb45c813d200bbb0bf4fbf801e17e830f410b0134d222a482c22fb104b24ee302810f510bfc01273228000045f3b26ba0b8a1158011f00d6323920001103c017be17e94313113dc09a9b3f1a10e950ac003d4c95100fc1004100ce108860ebe3e96104ff9f042b604c28bb41bf200780107ca023ebe32e0bfe07102a3083250521b3520f9f9962ec304390b1380b6e0760117ff0599990030f00f14c5ff301040f89366301be045c9b380008ca30973242040fd990a9d18020fb04007a406f269e6acf4001f00e0833194401e0210040f00ff9f3014d8018730001f01a36d02017e001f042c8e2d60518d2b046f0104ee248ef31dc24b2f04af016f124d8f01cffa5f02b0010137bf027af3c95187ff029c3f00f5d8219e000946599f11d331516a22ff2088de034e1fdf02b00c1f01a12f23efdf23b18250bf20d48e140a0e7f01ea034f12ab61aee2511f12232190f52f1290f0007290fc15a40f9f013230632a247f2209da4807b601a23b9f10ff0f00a3e4a30271ef106ff2a73a0f00da0f0da200b4ff109e0b2043b08c7550f01f112b11fc8d0c724193000dbb3c0e02c407b6040f0f3`,
         hex`001e611101f0fa01f0ff01f0ff01f0ff4ddd40f02ca744441d40f02c41f02d404100146640f029ee47410004f129e04e411079440f504af01f00e0ee474200fbd71d4040d111111d1dde40f11a04ebbb748100771dde80f125e40000ee401077d7fa26f009d1c0f008ee0b0004eee37077010083503de0dddd1d7e40f108eeee00040be04200df477777741d80f120ebbeff0e404e04ee0e4047d947841040f01fbbeb4000440e0fe0ee0e700501070133f00fa5a0ffb0bbebee4b4b444eff440400eeee777474f242004743f00e40f00204e44e00d00b0149014b3140f01fbb8901e00496c70047444b1144880040f0164fef7b444eb4080100e0471fe4eeeeeebb8520450001d03680f00940b4080000e006010100c644004b475302d90206304777af4474477440f0084e4010bb6e40204404ee42000eee01f001b51e40f004bb4060eee44000b43fbb0e00004b4405000120b9e002000120b000103de001dd2280307e44704010bee4f747044408007e447b74df7e0404eeeb8b107707b74400e45f02b447d8e2221f22221147bf400040014050fb74be8800407b447e44340711d330001c11b4743d802914db2022401077e440b044be602d00401009000a104010b0bb9d0145b43f91213c1040209701e44000b370b724004010e4bb49004e2440a00a200e806040e047c00140f000ab04b040104e4010bb40f00612f711114e27224440e7be624060eb4020d1004a000e00404075eec0f000a2e512ee0e77f803a22602e04030371040804e4000e4b240f004d08034410422a28410b057eebee080504b4090b44020e5b040b02ac044af1222224206c41074fb401080a000210a2040c0480a6023128d007222334010eb8000857e0061e4405040b103220100709c22014010e2ee7e3f002b23042840b0806040d044011074630240307feebe0e447444744b017de70001744eb4ebbec010a50480f005773c004010bb403002ed0049014e408b014777476374741b000041c0f00341443f00f6402040eb3704222a22428d40100004ee03059610500147bc0a1578137404e4ff0100bbe7b044d140700f04442422ef220aaa2a9a010e2aaa7ba244b9040400044e4310e50e91207491015421270244f40a10dc0007405071a42a22ed2203004a074020aea2aa8c40004a114e447e2491711506a4e00e301705a607f551c0324aa4a3deff13a4aa0a40ed03ee04d100c70534141b00ea77642e2ac85f010b3040504a4020f500a4aa2e4010e4aa407722e04010480191eb9c0051018144ae5f010e3044de7566aaaa2aaa960044a05d2240204444e04010be4010bac305bb40007a44404040a4a4df110900404040f4172a7f20471704aa2238000b4000ad037814954e2e342a91014492018124e47faa2a22b2eebbbe4060efd10400aa8023002aaad5aa4040be40200e4000e0be5c4020530504e0bb5506e440206c9d03406040043e3147400500e24040bb64134020ca103aa2aab34a4414013814b007ec00bad64b124044bf40a4403077476a4020ee40b0ee8a10aeea53063db7b83307a022ba1f1040006c3d42f001aaaab401a0224022554b40a0bbae22044000be38332f4734aab240207040309f02523e3177071040b07e4090bb40304a1407be408001bf3061017407105f04b0ee0be7405000806033004bf605383347e49d014080d7002aa2bc12028531444459e44000c07007be80c0e440c06d44bc42400098012a006f1392dc02ebc0404a00eb402080f0064d8544ef334a370094124624ad1307ea38154e4000bec0f00ad10000d5a04000009012440510ee7e47004e77e807fa288013fb8a109280a00440802930441d532e28be2fbebe4e443018442908bf040e00b1b404004080600801a025138469277d03eeee03b818eb139d044005eec03100400040623ea03c16276812e233bec3046c04774200901a0599305419550301301e6400444621d270110e5600020147094b900084342c1586272c07e0d5d8811140605731074300ee4510760201a099210001f0011104401048109231442451fa18f0d004a00041e14440f007970001b040e05f074480300d3040402096404f0a440700081b3006094030ee4200b531405000d14104974040303930080040e0eed110502e002c00bc00290044c0d0473c3038353240c0672ae00e408020fc202040f00100b180e0742600a24440f1025b0088061040404b500e0c6000c140e040025931044030bb62c36140f009ea910e008240e00e80f01000e17f51052080e00e4240c10e80c200c3cec230a0e07f206040f0191ae340e0c53086730e4401f018200e4180e483f00f1c6201f041ee01f02de4e010f67dfbb4282611e140d6204736f9212243f10e040730cf333060472115c81680313585e097204a90ae2456232d207400af0e2d9001f010d1512cf00441f016291b2506403ff025444b1f16c21001e0874f74a4a002563f74405046706af00a40a0c72140900031f11283c040a0a01b42f01e40f01357f0088ac21479f11a41a040bbf01a44192d84703bf12120ea91c8213c5141f123c44d7480f22b3c320003f21e38d440f02c3af22000f22840f02b81e000f31301479f134f2aca2e4af501b4f00ec9f010940300c9f01b8093dc7500f25583f12d82f10f3b943fe22002f2253ce2c3f12063f81068477476f017`
     ]
-    const FAX = hex`8e8e8e9292928e9292918a88888687948c8c8c8c93939388909486848b8e858487939393928f95929ba09292a9a07f7f938b928c919fa1a19093bcb8a99abbb7b5948f8c8c8f8f92958b8b8b8b8c909090989b999aa49090909f9c9090969696969699968e909190848a8c8a9092928c94908fa0949ba08a8a8e908a8e`
-    const FAY = hex`2a28282626262a2a2a2a3732323226232b2b29292421242b31312e292729401f062b292a2d2e2a303b3836322a3443202b082a2829262525262a28282c2c3a393926072b2a2a343635272828281637363c2327272f222e463f47513108262624202324263c3c2b2b042a292a2a2b2b28282a2a2a2a353b2a282a2a2a26`
-    const FAN = hex`000300100303001306010010060100100704034c0b04034dff000000ff0000000601000d0f010012000300100303001306010010060100100704034c0b04034dff000000ff0000000601000d0f010012000300100303001306010010060100100704034c0b04034dff000000ff0000000601000d0f0100121004000d1403000e1701001317010013180402411c040244ff000000ff0000001701000c20010031210300142403010e2701000b2701000b2804021c2c040243ff000000ff000000300100143101003032030213350302153801001138010011390403173d04012fff000000ff0000004101000d420100254303000e460302154303000e4303000e4904003649040036ff000000ff0000004401000c4d01001a4e0300115103010e5401000e5401000e5503023a5803023aff000000ff0000005b0100035c01002d5d030018600300195d0300185d0300186304032b6304032bff000000ff00000067010014680100006903020b6c03000b6f01000e6f01000e7004022d7404032878040336ff0000007c01000f7c01000f`
+    const FAX = hex`8e8e8e9292928e9292918a88888687948c8c8c8c93939388909486848b8e858487939393928f95929ba09292a9a07f7f938b928c919fa1a19093bcb8a99abbb7b5948f8c8c8f8f92958b8b8b8b8c909090989b999aa49090909f9c9090969696969699968e9091908a8c8a9092928c94908fa0949ba08a8a8e908a8e`
+    const FAY = hex`2a28282626262a2a2a2a3732323226232b2b29292421242b31312e292729401f062b292a2d2e2a303b3836322a3443202b082a2829262525262a28282c2c3a393926072b2a2a343635272828281637363c2327272f222e463f47513108262624202324263c3c2b2b2a292a2a2b2b28282a2a2a2a353b2a282a2a2a26`
+    const FAN = hex`000300100303001306010010060100100704034c0b04034dff000000ff0000000601000d0f010012000300100303001306010010060100100704034c0b04034dff000000ff0000000601000d0f010012000300100303001306010010060100100704034c0b04034dff000000ff0000000601000d0f0100121004000d1403000e1701001317010013180402411c040244ff000000ff0000001701000c20010031210300142403010e2701000b2701000b2804021c2c040243ff000000ff000000300100143101003032030213350302153801001138010011390403173d04012fff000000ff0000004101000d420100254303000e460302154303000e4303000e4904003649040036ff000000ff0000004401000c4d01001a4e0300115103010e5401000e5401000e5503023a5803023aff000000ff0000005b0100035c01002d5d030018600300195d0300185d0300186304032b6304032bff000000ff00000067010014670100006803020b6b03000b6e01000e6e01000e6f04022d7304032877040336ff0000007b01000f7b01000f`
     const FMAXW = 111
     const FMAXH = 81
     const RAWMAX = 4448
@@ -326,7 +327,6 @@ namespace Clash {
         hex`68041f870423003cc71400c984e884210020f02d1120f00b41c020e041f00d100621f0098f9820f00e411082c0ce0727791082801559520833590f823020909227f83f6920f00e21e0f0f9fff09fa1f99d30ad0124919a10f9d01890a6a917ffff3b1941a09077089ffbff9f20108899ff99ffa820f00e65a16209900c18fff320f96fff89880f8aba89009a088840007804490a993e0886a1b6090fff9f99ff8f9ff99ff9e18f53197de2b208c809f8ff89e872097f0620f01e901c008f88981f98f99889891f201aeb17000220309f382a01e038002010670020f01a1e039a88988909d32a20b0129a4ca25954f30bfff9470a20f02900c38a0401e0333bff42b0b2e93b0a23904de109f9471a20f02800296b`,
         hex`a805bf87043c002b0001e0817b180001f0018018118118f01aa3181118202fe017008846f002810f1818110818f00875e0600061f000f22e0011011062c0111118814418308cc0813040620018f012887620c618e068880100180092c066863966aa1018f0166088683831aac0a38888f330da402e608693308fa98818f00cbc60064d2068185008fa1840661810f068f60880a4da40d450087c2007001818b0684f8886ff88950018f013601c01d3666847104d001818708086bf6666888666861810809c189048106fff86960018f01488bf66f6ff06006818a06ffd066d00666f666f0066eb66661880601b01fffff6af6666ff6f18108818f00f66ff886866666ffff6ff1f0f6f868888d8501910010069f634000120186851ff0f9000dcd2001900f0fff118f01060f613ff8f1800222080186060202422ceca000f80f61800bae2f60f8700680618407ae31a3318f07c084218f01880d62018f03181e4486388e0f43303810818f0035b338ee046e018e06bb4004680`,
         hex`680387870424a83526e0c970a8c4011818f01088e10de98881a9f503c338f6e0c318016b3818f00b56678b408fff4218a0895c00cf280b380e69890e115590d3070018f0128984389fda089a01a0989028988f050994a989ce5d28f98f9846b08429f0f9d4d20818f01288180099311598982cd3707020ff99ca08882e1068681e5b2599ff8889001418f0088488c46c09720898174074a87409f9893c754078a89fff0f98f10858b204401922200918f00d8428b90078001910149e3988a8f9d904f005007898bf31c39900067918e097b8a9588ff80c19b0c16880f833e02a19f94a18b009f0f46918f0149018a0`,
-        hex`18005f87040400040a448004200622100000`,
         hex`e801bf870414002a000170bfddfb0a50ff00981770ffbff7fbff0e0910eefbbbdffd9b1770bbbbbbfbff03be09008bbbb8d3ff153011f700f1fb1910bbe3eeb6bfbb8b88b8dbcc1610f2ff1c0df0d8d1dcbfbbfdbb1400bb888888893ffd111700f0ffb1d39ffbffcfddfbffffbfb98bbf88889988cefc2f103ffff31111f3ccf8fffbffdfd3f188889889eef7ccbe0f8020f3e11de1ff938c88fb11cefd88bf88c8ec88ffbf18203efff3e1d311e2c888bbfff21ffde9ccbeb8fff399b930304800112d328cffffbf1f91ccfbbf3bf79999991840d111d133ff99888c8b1ff1f99fbf9bb99989bbdb1810e0fff3b113fdbfccee8eff891ff199b9b6b889f7b9fbebd820ec111100ffccffbf89881ff1b8ff8898bbb989f8ebbbde075110c18b881800bb89de1a00fbb9d3fc2061d0e1bf8fbbdfbd88b8f6009bf7b80fb15081fffff300ff00808888e898b80b2db08081fedf54501116208e710601f003f30f18602ff00c`,
         hex`d001df87041300290f7090bbb3bb0f9cf5029303ff3f0c303e8e7d600130ff7817a907b1179bfe6833f31b3e01cf1d883dffa907ef30f3bbcb035924fff0fb1fdefdbfbb1175fd3000ff9f069998896a20ff3efb111131c9feff4dfc4b00ffbb8f0793070c4024ff91d3d1bf8c89ffdfdffdc19f8b8ba2149b01fe7024111d1132c898f8ef1df2c18f1710b9b8bcfe5874b28cb8feffd18fe6d727eeebba305804ee3b88ffbbbffb118f99e9c8efccbcffebb236d1d3f1df6fccc8cd8b1800cc8cdfeef3ffbfe9d95030ccbdff5b05cf81cebb58089bf988180078778988dff1bf3bfb3fd707bb8b0878779107fe0a068b98bbb33bb9bffc1870bb05bbdff19f88b8bfb899b9bb8b0b31973fff1fb198bf9999b88bbb98eb188030ff1d4e0088d58b9f049948a00f9752bd8b050f18702078e7`,
         hex`0002d787041590c70e0a406f0bddbc177033bfbb0e25e8f6276fb68b89845f03ff2f037f2795ef2063301020bf051069033b41cc3b418606c1271620ba061cc430ff01101d11b1bffbbf7dbfa61799b8c8cc031820ffd10df0bfbbd8ff8fbbfe1e8824cc9cff1024fffffcddcfbb9bb9fb1dfffedd8f89c8cc88f8fc420870241d11f2cbbc88ffcbe1f9118fec9cbbd3ff8bf1050100e370042133ffcc8bfbfffb11c9f8bffff99b9999fb703491ffd3d12eee9f888bf8ff11ffbf99999b9bbbfb9b0c4810fe111d11ed6f83cc8cb8e804b8bb6708d7bbefbb0111fe6a04ffccfca205002599b99b9beff8fe3025811ef1dffc89887c180048158bb89beffcfc137fffd1d300801cbe5004ff1c888b98bb998bbbfbf681a877fffb898b0f7f00dd8d8888f9bbe2769aa028de09308d8889213b66ef080382309091f70603a9f714`,
@@ -605,6 +605,7 @@ namespace Clash {
         bannerK = 0
         ultT = 0
         ultPar = false
+        ultLock = false
         parryMsgT = 0
         clearEdges()
         rstate = 0
@@ -727,15 +728,22 @@ namespace Clash {
         ultT = 1.3
         ultBy = f.side
         ultPar = false
+        ultLock = other(f).state == ST_ATTACK
         ultH = 9
         ev(3)
+    }
+    let ultLock = false
+    function ultCatch() {
+        const d = other(ultBy == 2 ? p2 : p1)
+        ultLock = false
+        d.move = -1; d.state = ST_HIT; d.stun = 2.2; d.exposedT = 2.2; d.vx = 0; d.inv = false; d.armor = 0
     }
     const PARRY_WIN = 0.45
     let ultPar = false
     let ultH = 9
     let parryMsgT = 0
     function watchUltParry() {
-        if (ultPar) return
+        if (ultPar || ultLock) return
         const a = ultBy == 2 ? p2 : p1
         const d = other(a)
         if (d == p2 && !link) {
@@ -764,6 +772,7 @@ namespace Clash {
             s.alive = true; s.owner = f; s.kind = kind; s.x = x; s.y = y; s.vx = vx; s.vy = vy
             s.dmg = dmg; s.hits = hits; s.t = 0; s.cd = 0
             s.dir = vx > 0 ? 1 : (vx < 0 ? -1 : f.face)
+            s.ult = f.state == ST_ATTACK && f.move == M_ULT
             return s
         }
         return null
@@ -801,10 +810,11 @@ namespace Clash {
             ev(6)
             return
         }
-        const side = blowSide(att, tgt, shot, hx)
+        const ultHit = (flags & F_ULT) != 0 || (!shot && att.move == M_ULT)
+        const side = blowSide(att, tgt, shot && !ultHit, hx)
         const kb = -side
         const heightOk = !((flags & F_LOW) && !tgt.crouch) && !((flags & (F_AIR | F_OVER)) && tgt.crouch)
-        const blocking = grounded(tgt) && !tgt.held && heightOk &&
+        const blocking = grounded(tgt) && !tgt.held && tgt.exposedT <= 0 && heightOk &&
             (tgt.state == ST_BLOCK || (tgt.state == ST_IDLE && tgt.inH == -side))
         if (blocking) {
             tgt.state = ST_BLOCK
@@ -814,13 +824,13 @@ namespace Clash {
             gain(tgt, 3)
             gain(att, 2)
             ev(1)
-        } else if (tgt.armor > 0 && tgt.state == ST_ATTACK && !(flags & F_KD)) {
+        } else if (tgt.armor > 0 && tgt.state == ST_ATTACK && !(flags & F_KD) && !ultHit) {
             tgt.armor--
             tgt.hp = Math.max(0, tgt.hp - Math.ceil(dmg / 2))
             tgt.flash = 0.1
             ev(1)
         } else {
-            const scale = tgt.state == ST_HIT || tgt.state == ST_DOWN ? Math.max(0.5, 1 - att.combo * 0.1) : 1
+            const scale = ultHit ? 1 : (tgt.state == ST_HIT || tgt.state == ST_DOWN ? Math.max(0.5, 1 - att.combo * 0.1) : 1)
             const d = Math.ceil(dmg * scale)
             tgt.hp = Math.max(0, tgt.hp - d)
             att.combo = att.comboT > 0 ? att.combo + 1 : 1
@@ -830,6 +840,7 @@ namespace Clash {
             tgt.flash = 0.1
             tgt.stun = stunMs / 1000
             tgt.armor = 0
+            tgt.exposedT = 0
             if (!tgt.held) {
                 tgt.move = -1
                 if ((flags & F_KD) || !grounded(tgt)) { tgt.state = ST_DOWN; tgt.vy = -150; tgt.vx = kb * push; tgt.stun = 0.9 }
@@ -922,7 +933,7 @@ namespace Clash {
         const t = f.t
         let done = 1.0
         if (u == 0) {
-            if (t >= 0.12 && f.hits == 0) { f.hits = 1; spawn(f, 4, f.x + f.face * 12, f.y - 26, 0, 0, 5, 6); shake = 0.3 }
+            if (t >= 0.12 && f.hits == 0) { f.hits = 1; spawn(f, 4, f.x + f.face * 12, f.y - 26, 0, 0, 5, 5); shake = 0.3 }
             done = 1.1
         } else if (u == 1) {
             if (f.grabT <= 0) {
@@ -955,14 +966,16 @@ namespace Clash {
             } else {
                 f.grabT += dt
                 o.x = clampX(f.x + f.face * 8); o.y = f.y - 22
-                if (f.grabT > 0.2 && grounded(f) && f.hits == 0) { f.hits = 1; o.y = FLOOR; release(f, o, 28); shake = 0.4 }
+                if (f.grabT > 0.2 && grounded(f) && f.hits == 0) { f.hits = 1; o.y = FLOOR; release(f, o, 25); shake = 0.4 }
                 done = f.hits ? 0 : 9
             }
         } else if (u == 3) {
             const n = Math.floor(t / 0.16)
-            if (t > 0.1 && n > f.hits && f.hits < 6) {
+            if (t > 0.1 && n > f.hits && f.hits < 5) {
                 f.hits++
-                spawn(f, 5, clampX(f.x + f.face * (24 + f.hits * 14)), -12, 0, 170, 6, 1)
+                const reach = 24 + f.hits * 14
+                const gap = (o.x - f.x) * f.face
+                spawn(f, 5, gap > 0 && gap <= reach ? o.x : clampX(f.x + f.face * reach), -12, 0, 170, 5, 1)
             }
             done = 1.4
         } else if (u == 4) {
@@ -971,15 +984,15 @@ namespace Clash {
         } else if (u == 6) {
             if (t >= 0.25 && f.hits == 0) {
                 f.hits = 1
-                spawn(f, 11, f.x + 10, FLOOR - 4, 130, 0, 14, 1); spawn(f, 11, f.x - 10, FLOOR - 4, -130, 0, 14, 1)
+                spawn(f, 11, f.x + 10, FLOOR - 4, 130, 0, 25, 1); spawn(f, 11, f.x - 10, FLOOR - 4, -130, 0, 25, 1)
                 shake = 0.3; ev(4)
             }
             done = 1.0
         } else if (u == 7) {
-            if (t >= 0.2 && f.hits == 0) { f.hits = 1; spawn(f, 12, clampX(f.x + f.face * 56), FLOOR - 22, 0, 0, 5, 6); ev(5) }
+            if (t >= 0.2 && f.hits == 0) { f.hits = 1; spawn(f, 12, clampX(f.x + f.face * 56), FLOOR - 22, 0, 0, 5, 5); ev(5) }
             done = 0.8
         } else if (u == 8) {
-            if (t >= 0.2 && f.hits == 0) { f.hits = 1; spawn(f, 13, f.x + f.face * 16, FLOOR - 16, f.face * 95, 0, 11, 3); ev(5) }
+            if (t >= 0.2 && f.hits == 0) { f.hits = 1; spawn(f, 13, f.x + f.face * 16, FLOOR - 16, f.face * 95, 0, 8, 3); ev(5) }
             done = 0.8
         } else if (u == 9) {
             if (f.grabT <= 0) {
@@ -997,8 +1010,8 @@ namespace Clash {
                 const n = Math.floor((f.grabT - 0.45) / 0.1)
                 if (n >= 0 && n > f.hits - 1 && f.hits < 7) {
                     f.hits++
-                    if (f.hits < 7) applyHit(f, o, 3, 0, 300, 0, o.x, o.y - 24 + randint(-6, 6), false)
-                    else { o.held = false; applyHit(f, o, 12, F_KD, 600, 100, o.x, o.y - 20, false); shake = 0.3 }
+                    if (f.hits < 7) applyHit(f, o, 2, 0, 300, 0, o.x, o.y - 24 + randint(-6, 6), false)
+                    else { o.held = false; applyHit(f, o, 13, F_KD, 600, 100, o.x, o.y - 20, false); shake = 0.3 }
                     ev(7)
                 }
                 done = f.hits >= 7 && f.grabT > 1.4 ? 0 : 9
@@ -1012,9 +1025,9 @@ namespace Clash {
                 f.x = clampX(o.x + sideX * 20); f.face = o.x > f.x ? 1 : -1
                 if (grounded(o)) {
                     if (parry(f, o, false)) { f.state = ST_HIT; return }
-                    if (guarding(o, f.x)) applyHit(f, o, 4, 0, 300, 0, o.x, o.y - 22, false)
-                    else if (f.hits < 5) { o.held = true; o.state = ST_HIT; o.stun = 9; applyHit(f, o, 4, 0, 300, 0, o.x, o.y - 22, false) }
-                    else { o.held = false; applyHit(f, o, 14, F_KD, 600, 100, o.x, o.y - 22, false) }
+                    if (guarding(o, f.x)) applyHit(f, o, f.hits < 5 ? 3 : 13, 0, 300, 0, o.x, o.y - 22, false)
+                    else if (f.hits < 5) { o.held = true; o.state = ST_HIT; o.stun = 9; applyHit(f, o, 3, 0, 300, 0, o.x, o.y - 22, false) }
+                    else { o.held = false; applyHit(f, o, 13, F_KD, 600, 100, o.x, o.y - 22, false) }
                     ev(7)
                 }
             }
@@ -1053,7 +1066,8 @@ namespace Clash {
         } else if (f.state == ST_HIT || f.state == ST_BLOCK) {
             f.stun -= dt
             f.vx *= 0.85
-            if (f.stun <= 0) f.state = ST_IDLE
+            if (f.exposedT > 0) f.exposedT -= dt
+            if (f.stun <= 0) { f.state = ST_IDLE; f.exposedT = 0 }
         } else if (f.state == ST_DOWN) {
             f.stun -= dt
             if (onGround) f.vx *= 0.8
@@ -1159,7 +1173,7 @@ namespace Clash {
                 if (canHit && inFront && s.cd <= 0 && s.hits > 0 && o.y > s.y - 8 && o.y - 40 < s.y + 8) {
                     if (parry(s.owner, o, true)) { s.alive = false; continue }
                     s.hits--; s.cd = 0.11
-                    applyHit(s.owner, o, s.dmg, s.hits == 0 ? F_KD : 0, 300, s.hits == 0 ? 120 : 10, o.x, s.y, true)
+                    applyHit(s.owner, o, s.dmg, (s.ult ? F_ULT : 0) | (s.hits == 0 ? F_KD : 0), 300, s.hits == 0 ? 120 : 10, o.x, s.y, true)
                 }
                 for (const x of shots) if (x.alive && x.owner != s.owner && missile(x.kind)) x.alive = false
                 if (s.t > 0.85) s.alive = false
@@ -1168,7 +1182,7 @@ namespace Clash {
             if (s.kind == 6) {
                 if (canHit && s.hits > 0 && s.t > 0.15 && s.t < 0.5 && Math.abs(o.x - s.x) < 11) {
                     s.hits = 0
-                    applyHit(s.owner, o, s.dmg, F_KD, 500, 30, s.x, o.y - 20, true)
+                    applyHit(s.owner, o, s.dmg, (s.ult ? F_ULT : 0) | (F_KD), 500, 30, s.x, o.y - 20, true)
                 }
                 if (s.t > 0.65) s.alive = false
                 continue
@@ -1176,14 +1190,14 @@ namespace Clash {
             if (s.kind == 7) {
                 if (canHit && s.hits > 0 && s.t > 0.05 && grounded(o)) {
                     s.hits = 0
-                    applyHit(s.owner, o, s.dmg, F_LOW | F_KD, 600, 90, o.x, FLOOR - 4, true)
+                    applyHit(s.owner, o, s.dmg, (s.ult ? F_ULT : 0) | (F_LOW | F_KD), 600, 90, o.x, FLOOR - 4, true)
                 }
                 if (s.t > 0.6) s.alive = false
                 continue
             }
             if (s.kind == 9) {
                 for (const x of shots) if (x.alive && x.owner != s.owner && missile(x.kind) && Math.abs(x.x - s.x) < 9) { x.alive = false; sparkX = x.x; sparkY = x.y; sparkT = 0.1 }
-                if (canHit && s.hits > 0 && Math.abs(o.x - s.x) < 9 && o.y > FLOOR - 34) { s.hits = 0; applyHit(s.owner, o, s.dmg, F_KD, 400, 80, s.x, o.y - 18, true) }
+                if (canHit && s.hits > 0 && Math.abs(o.x - s.x) < 9 && o.y > FLOOR - 34) { s.hits = 0; applyHit(s.owner, o, s.dmg, (s.ult ? F_ULT : 0) | (F_KD), 400, 80, s.x, o.y - 18, true) }
                 if (s.t > 1.4) s.alive = false
                 continue
             }
@@ -1191,7 +1205,7 @@ namespace Clash {
                 if (canHit && grounded(o) && !o.held) o.x = clampX(o.x + (s.x > o.x ? 42 : -42) * dt)
                 if (canHit && s.cd <= 0 && s.hits > 0 && Math.abs(o.x - s.x) < 14) {
                     s.hits--; s.cd = 0.2
-                    applyHit(s.owner, o, s.dmg, s.hits == 0 ? F_KD : 0, 300, s.hits == 0 ? 100 : 0, s.x, o.y - 20, true)
+                    applyHit(s.owner, o, s.dmg, (s.ult ? F_ULT : 0) | (s.hits == 0 ? F_KD : 0), 300, s.hits == 0 ? 100 : 0, s.x, o.y - 20, true)
                 }
                 if (s.t > 1.4) s.alive = false
                 continue
@@ -1205,7 +1219,7 @@ namespace Clash {
             if (s.kind == 5 && s.y >= FLOOR - 2) { s.alive = false; sparkX = s.x; sparkY = FLOOR - 2; sparkT = 0.1; continue }
             if (s.kind == 10 && s.y >= FLOOR - 4) {
                 s.alive = false; sparkX = s.x; sparkY = FLOOR - 6; sparkT = 0.15
-                if (canHit && Math.abs(o.x - s.x) < 16 && grounded(o)) applyHit(s.owner, o, s.dmg, 0, 320, 70, s.x, FLOOR - 10, true)
+                if (canHit && Math.abs(o.x - s.x) < 16 && grounded(o)) applyHit(s.owner, o, s.dmg, (s.ult ? F_ULT : 0) | (0), 320, 70, s.x, FLOOR - 10, true)
                 continue
             }
             if (s.x < -16 || s.x > ARENA + 16) { s.alive = false; continue }
@@ -1221,9 +1235,9 @@ namespace Clash {
             if (!s.alive || !canHit) continue
             if (s.kind == 13) {
                 if (s.cd <= 0 && s.hits > 0 && Math.abs(o.x - s.x) < 12 && o.y > FLOOR - 30) {
-                    s.hits--; s.cd = 0.25
+                    s.hits--; s.cd = s.ult ? 0.09 : 0.25
                     const hp0 = o.hp
-                    applyHit(s.owner, o, s.dmg, s.hits == 0 ? F_KD : 0, 300, s.hits == 0 ? 100 : 20, s.x, o.y - 16, true)
+                    applyHit(s.owner, o, s.dmg + (s.ult && s.hits == 0 ? 1 : 0), (s.ult ? F_ULT : 0) | (s.hits == 0 ? F_KD : 0), 300, s.hits == 0 ? 100 : 20, s.x, o.y - 16, true)
                     s.owner.hp = Math.min(MAXHP, s.owner.hp + Math.idiv(hp0 - o.hp, 2))
                 }
                 continue
@@ -1235,7 +1249,7 @@ namespace Clash {
             else hit = hit && s.y > o.y - (o.crouch ? 26 : 40) && s.y < o.y + 2
             if (hit) {
                 s.alive = false
-                applyHit(s.owner, o, s.dmg, s.kind == 3 || s.kind == 1 ? F_LOW : (s.kind == 11 ? F_KD : 0), s.kind == 2 ? 420 : 300, 60, s.x, s.y, true)
+                applyHit(s.owner, o, s.dmg, (s.ult ? F_ULT : 0) | (s.kind == 3 || s.kind == 1 ? F_LOW : (s.kind == 11 ? F_KD : 0)), s.kind == 2 ? 420 : 300, s.kind == 5 && s.ult ? 0 : 60, s.x, s.y, true)
             }
         }
     }
@@ -1386,7 +1400,7 @@ namespace Clash {
             ultT -= dt / PACE
             watchUltParry()
             clearEdges()
-            if (ultT <= 0) { ultT = 0; if (ultPar) ultParried() }
+            if (ultT <= 0) { ultT = 0; if (ultPar) ultParried(); else if (ultLock) ultCatch() }
             return
         }
         if (rstate == 2) dt *= rT > 2.0 ? 0.3 : 1
@@ -1486,7 +1500,7 @@ namespace Clash {
     function sendWorld() {
         pkW[0] = 0xA3; pkW[1] = rstate; pkW[2] = round; pkW[3] = c8(Math.ceil(timer))
         pkW[4] = bannerK | (bannerW << 3) | (perfect ? 32 : 0) | (parryMsgT > 0 ? 64 : 0) | (ultPar ? 128 : 0)
-        pkW[5] = (shake > 0 ? 1 : 0) | (sparkT > 0 ? 2 : 0)
+        pkW[5] = (shake > 0 ? 1 : 0) | (sparkT > 0 ? 2 : 0) | (ultLock ? 4 : 0)
         pkW[6] = c8(sparkX); pkW[7] = c8(sparkY); pkW[8] = evN; pkW[9] = evM
         pkW[10] = c8(ultT * 50); pkW[11] = ultBy | ((matchId & 63) << 2); pkW[12] = c8(camX)
         netSend(pkW)
@@ -1601,6 +1615,7 @@ namespace Clash {
             parryMsgT = b[4] & 64 ? Math.max(parryMsgT, 0.3) : 0
             ultPar = (b[4] & 128) > 0
             if (b[5] & 1) shake = 0.1
+            ultLock = (b[5] & 4) > 0
             sparkT = b[5] & 2 ? 0.1 : 0
             sparkX = b[6]; sparkY = b[7]
             ultT = b[10] / 50; ultBy = b[11] & 3; camX = b[12]
@@ -2110,7 +2125,7 @@ namespace Clash {
         t.fillRect(0, 26, 160, 64, 15)
         const sh = Math.idiv(control.millis(), 30) % 16
         for (let k = -16; k < 176; k += 16) t.fillRect(k + (f.side == 1 ? sh : -sh), 28, 6, 60, c)
-        const cue = ultT < PARRY_WIN ? (ultPar ? 8 : (Math.idiv(control.millis(), 60) % 2 ? 1 : 5)) : 5
+        const cue = ultT < PARRY_WIN && !ultLock ? (ultPar ? 8 : (Math.idiv(control.millis(), 60) % 2 ? 1 : 5)) : 5
         t.fillRect(0, 26, 160, 2, cue); t.fillRect(0, 88, 160, 2, cue)
         const img = portrait(f.def, f.side)
         const px = f.side == 1 ? Math.floor(-48 + u * 54) : Math.floor(160 - u * 54)

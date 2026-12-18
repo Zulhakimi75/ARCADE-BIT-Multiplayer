@@ -15,6 +15,8 @@
 - **Blocking**: the side a blow comes from is the attacker's side (or the side you face when the
   attacker is right on top of you, in a corner); in blockstun you stay guarded; a blocked hit does
   no damage; when you're pinned, the pushback goes to the attacker.
+- NOX no longer turns into a small blue dot when knocked down (his art's last death frame); he uses
+  his hurt pose instead.
 - KAEDE, ONI and MORG no longer turn into other figures when hit or guarding (their packs' tinted
   "take hit" frames were replaced by their own poses).
 - Walking back plays the walk cycle in reverse; standing still while holding back shows the guard.
@@ -24,6 +26,11 @@
 
 **Rules**
 - One ultimate per **round** (it was once a match); the meter fills 20% slower.
+- Every ultimate does exactly **25 damage** (a quarter of the health bar) when it fully lands; combo
+  scaling and armour no longer cut ultimate hits. Blizzard's shards now all land on a caught foe, and
+  Soul Reap's three cuts all connect (before, both often landed only their first hit).
+- An ultimate **can't be parried if you were attacking** when it started: no white flash, and you're
+  caught open until its first hit lands.
 - The ultimate parry catches taps shorter than a frame, and PLAYER 2 gets 0.1 s extra for radio
   delay. "ULTIMATE PARRIED!" shows when it works.
 

@@ -76,7 +76,7 @@ either cartridge and choose **VS CPU**.
 | FWD + B | throw when close, otherwise heavy kick |
 | FWD + B with a full meter | **ultimate**, once a round |
 | tap away just before a hit lands | **parry** |
-| tap away as the ultimate's cut-in flashes white | **parry the ultimate** |
+| tap away as the ultimate's cut-in flashes white (not if you were attacking) | **parry the ultimate** |
 | FWD, FWD / BACK, BACK | dash / backstep |
 | A, A, A… on hit | chain combo: jab, jab, kick, special 1 |
 | MENU | pause: resume, move list, change fighter, sound, exit |

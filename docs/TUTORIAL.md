@@ -93,6 +93,8 @@ When both players are locked in, PLAYER 1 chooses the stage with LEFT/RIGHT and 
 7. **Parry.** Tap away just as an attack is about to hit. A gold ring appears, you take no
    damage, and a nearby attacker is left reeling. To parry an **ultimate**, tap away while the
    cut-in's borders flash white, just before it starts: the attacker is stunned and you gain meter.
+   This only works if you weren't attacking when the ultimate started; if you were, the borders don't
+   flash and the ultimate hits you. Every ultimate takes a quarter of your health.
 8. **Dash.** Tap FWD twice to dash in, or BACK twice to backstep out.
 
 ![Ultimate](screenshots/10_ultimate_cutin.png)

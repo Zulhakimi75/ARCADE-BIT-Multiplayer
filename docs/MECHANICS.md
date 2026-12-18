@@ -56,9 +56,13 @@ Every attack, ultimates included, can be **guarded, jumped or outrun**, and none
   - a nearby attacker is left reeling for **0.45 s**, and an ultimate in progress is cancelled;
   - a parried projectile, beam or wave disappears.
 - **Parrying an ultimate before it starts:** while the cut-in plays, the screen borders turn
-  **white** for the last **0.4 s**. Tap away (a fresh press) in that window and the ultimate is
-  parried: the attacker is stunned for **0.6 s**, and you gain **10 meter** and the gold ring. The
-  CPU tries the same, on HARD about one time in three.
+  **white** for the last **0.45 s** (PLAYER 2 gets 0.1 s more for the radio delay). Tap away (a
+  fresh press) in that window and the ultimate is parried: the attacker is stunned for **0.6 s**,
+  and you gain **10 meter** and the gold ring. The CPU tries the same, on HARD about one time in three.
+- **Only if you weren't attacking.** If you were in the middle of an attack (start-up, active or
+  recovery) when the ultimate started, you **can't parry it**: the borders don't flash, tapping does
+  nothing, and when the cut-in ends your attack is cancelled and you're caught open (you can't
+  guard) until the ultimate's first hit lands, for up to 2.2 s.
 
 ## Throws
 
@@ -113,7 +117,8 @@ All of them can be guarded, jumped or outrun; none is invincible except Mist Ste
 - The meter fills at **80%** of the rates above (Update 3 made it a little slower).
 - **FWD + B** with a full meter fires your ultimate, **once per round**. After that the meter
   turns grey until the next round, when it can fill again. Unspent meter carries over.
-- A portrait cut-in plays. Ultimates do about **30 damage**. They can be **guarded** (no damage),
+- A portrait cut-in plays. Every ultimate does exactly **25 damage** (a quarter of the health
+  bar) when it fully lands; combo scaling and armour don't reduce it. They can be **guarded** (no damage),
   **parried** (see above) and, for the shots and waves, **jumped or outrun**.
 - The ones that used to be unavoidable catches are **blockable too**. If you are guarding when
   Kings Fall arrives, the ultimate fails and the attacker is left open for 0.5 s.
@@ -121,14 +126,14 @@ All of them can be guarded, jumped or outrun; none is invincible except Mist Ste
 
 | Ultimate | Fighter | Behaviour |
 |---|---|---|
-| Petal Dance | KAEDE | shadow strikes from both sides, then a finisher; each slash can be guarded |
-| Demon Flame | ONI | a long beam straight ahead, 6 hits |
-| Blizzard | YUKI | shards fall in a line that marches forward; you can outrun it |
-| Kings Fall | BRAN | leaps on the foe, then a slam; blockable |
-| Inferno | MORG | two walls of fire roll out along the floor in both directions at 130 px/s, 14 each; jump them |
-| Black Hole | VEX | a black hole opens ahead, pulls the foe in and grinds it: 6 hits × 5 |
-| Soul Reap | NOX | a slow scythe (95 px/s) that cuts three times, 3 × 11, and **heals NOX** by half; jump it |
-| Thousand Cuts | JIN | dashes through the foe; if it is not guarded the cuts land: 6 × 3, then a 12-damage finisher |
+| Petal Dance | KAEDE | shadow strikes from both sides, then a finisher: 4 × 3 + 13; each slash can be guarded |
+| Demon Flame | ONI | a long beam straight ahead: 5 hits × 5 |
+| Blizzard | YUKI | five shards fall in a line that marches forward, 5 each; caught inside the line, every shard lands; stay ahead of its front to escape |
+| Kings Fall | BRAN | leaps on the foe, then a slam: 25; blockable |
+| Inferno | MORG | two walls of fire roll out along the floor in both directions at 130 px/s, 25 each (only one can reach you); jump them |
+| Black Hole | VEX | a black hole opens ahead, pulls the foe in and grinds it: 5 hits × 5 |
+| Soul Reap | NOX | a slow scythe (95 px/s) that cuts three times, 8 + 8 + 9, and **heals NOX** by half; jump it |
+| Thousand Cuts | JIN | dashes through the foe; if it is not guarded the cuts land: 6 × 2, then a 13-damage finisher |
 
 ![Black Hole](screenshots/11_ultimate_black_hole.png)
 
