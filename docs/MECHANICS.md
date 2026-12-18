@@ -6,7 +6,7 @@ table and roster) and `parts/clash_b.ts` (combat).
 
 ## Fairness
 
-All ten fighters share:
+All eight fighters share:
 
 - **100 health**, the same damage scale, walk speed (52 px/s forward, 42 px/s back),
   dash and jump;
@@ -14,7 +14,7 @@ All ten fighters share:
   in the sprite doesn't change the range. The animation is fitted to the move's timing.
 
 Fighters differ only in their **two specials**, their **ultimate** and their **look**. No two
-fighters share a special or an ultimate: all 20 specials and all 10 ultimates are different moves.
+fighters share a special or an ultimate: all 16 specials and all 8 ultimates are different moves.
 Every attack, ultimates included, can be **guarded, jumped or outrun**, and none is unavoidable.
 
 ## Match structure
@@ -25,7 +25,7 @@ Every attack, ultimates included, can be **guarded, jumped or outrun**, and none
 | Match | first to 2 round wins; at most 5 rounds |
 | Double K.O. | both players win the round |
 | Stage width | 240 px (the screen is 160 px and follows the fighters) |
-| Stages | 8, or RANDOM |
+| Stages | 5, or RANDOM |
 
 ## Guarding (blocking)
 
@@ -34,9 +34,12 @@ Every attack, ultimates included, can be **guarded, jumped or outrun**, and none
   catch you facing the wrong way: if they appear behind you, hold the other direction.
 - **Standing guard** blocks mid and overhead attacks. **Crouching guard** (DOWN + away) blocks
   mid and low attacks.
-- **Lows** (low punch, sweep) beat standing guard. **Overheads** (Sky Splitter, Falling Leaf)
+- **Lows** (low punch, sweep) beat standing guard. **Overheads** (Falling Leaf)
   beat crouching guard. **Throws** beat both.
-- Blocked hits cause **0.2 s of blockstun**. You keep guarding as long as you hold away.
+- Blocked hits cause **blockstun** (60% of the move's hitstun, at least 0.16 s). During blockstun you
+  **stay guarded** even if you let go of away for a moment, so a blocked string stays blocked.
+- When the attacker is right on top of you (pinned in a corner), you guard by holding away from the
+  side you face, so corner guarding never fails.
 - **Guarding takes no damage at all.** There is no chip damage from normals, specials,
   projectiles or ultimates. A guarded hit still fills the meters (+2 attacker, +3 defender).
 - While an attack or projectile is on its way, holding away makes you **guard on the spot**
@@ -92,8 +95,6 @@ against the other three.
 
 | Fighter | FWD + A | What it does | BACK + A | What it does |
 |---|---|---|---|---|
-| REN | Lance Rush | dashing strike, 210 px/s, 10 damage | Rising Arc | anti-air uppercut, invincible on start-up, knockdown, 12 |
-| GORO | Sky Splitter | leaping overhead: guard it standing, 11 | Ground Wave | wave along the floor (115 px/s): jump it, 10 |
 | KAEDE | Wind Slash | fast crescent, 150 px/s, 10 | Mist Step | invincible teleport behind the foe |
 | ONI | Onibi | slow fire orb that weaves up and down, 80 px/s, 10 | Iron Wall | 0.5 s counter stance: an attack that hits it triggers a riposte, 12 |
 | YUKI | Frost Charge | shoulder charge, absorbs one hit, knockdown, 12 | Ice Spire | spike 56 px ahead, never on the foe, 12 |
@@ -103,26 +104,23 @@ against the other three.
 | NOX | Shadow Dive | hop, then a steep dive at 210 px/s, 14; hard landing (0.2 s) leaves NOX open | Dark Siphon | quick strike, 13; **heals NOX** by half the damage |
 | JIN | Iai Slash | draw cut that **passes through** the foe, 10; long recovery | Kunai | fast low throw, 200 px/s, 7: block it crouching or jump it |
 
-All of them can be guarded, jumped or outrun; none is invincible except Rising Arc's start-up,
-Mist Step and the Iai Slash's cut. The CPU uses every special by distance, not only some.
+All of them can be guarded, jumped or outrun; none is invincible except Mist Step and the Iai Slash's cut. The CPU uses every special by distance, not only some.
 
-## Ultimates (once a match)
+## Ultimates (once a round)
 
 - The meter fills by **+8** when you land a hit, **+6** when you're hit, **+2 / +3** on a blocked
   hit (attacker / defender) and **+10** for a parry. At 100 it flashes.
-- **FWD + B** with a full meter fires your ultimate, **once per match**. After that the meter
-  turns grey until the next match.
+- The meter fills at **80%** of the rates above (Update 3 made it a little slower).
+- **FWD + B** with a full meter fires your ultimate, **once per round**. After that the meter
+  turns grey until the next round, when it can fill again. Unspent meter carries over.
 - A portrait cut-in plays. Ultimates do about **30 damage**. They can be **guarded** (no damage),
   **parried** (see above) and, for the shots and waves, **jumped or outrun**.
 - The ones that used to be unavoidable catches are **blockable too**. If you are guarding when
-  Crimson Rush or Kings Fall arrives, the ultimate fails and the attacker is left open for 0.5 s.
-  Each of Petal Dance's slashes can be guarded. (Thousand Cuts works the same way as Crimson
-  Rush.)
+  Kings Fall arrives, the ultimate fails and the attacker is left open for 0.5 s.
+  Each of Petal Dance's slashes can be guarded. (Thousand Cuts works the same way.)
 
 | Ultimate | Fighter | Behaviour |
 |---|---|---|
-| Crimson Rush | REN | dashes in; on contact, a 7-hit flurry and a launch |
-| Earthbreaker | GORO | a shockwave across the floor; jump it |
 | Petal Dance | KAEDE | shadow strikes from both sides, then a finisher; each slash can be guarded |
 | Demon Flame | ONI | a long beam straight ahead, 6 hits |
 | Blizzard | YUKI | shards fall in a line that marches forward; you can outrun it |
@@ -136,7 +134,8 @@ Mist Step and the Iai Slash's cut. The CPU uses every special by distance, not o
 
 ## Frame data (shared by every fighter)
 
-Times are in milliseconds. The game runs at about 20 updates per second.
+Times are in milliseconds. They don't depend on the frame rate: the fight runs in steps of at
+most 34 ms, so a slow frame doesn't slow the fight down.
 
 | Move | Input | Start-up | Active | Recovery | Damage | Notes |
 |---|---|---|---|---|---|---|

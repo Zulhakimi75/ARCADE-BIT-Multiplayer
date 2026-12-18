@@ -7,7 +7,7 @@ glue, only on cartridges 5 and 6).
 ## Model: host-authoritative
 
 - **PLAYER 1 (volume 5)** is the host. It runs the whole simulation: both fighters,
-  projectiles, the timer, hits and the CPU. It sends the result every update.
+  projectiles, the timer, hits and the CPU. It sends the result on a fixed 33 ms tick (two packets a tick).
 - **PLAYER 2 (volume 6)** is the guest. It sends only its buttons, and draws exactly what the host
   sends. Its own presses go back through the host, so the two consoles never disagree about a hit.
 
@@ -20,8 +20,8 @@ A press is never lost even if a packet is: the host sees the counter has moved a
 |---|---|
 | Group | `40 + room` (rooms 1–9 → groups 41–49) |
 | Transmit power | 7 (maximum) |
-| Link considered lost | no packet for 1.2 s |
-| Fight paused while lost | yes; back to the lobby after 20 s |
+| Link considered lost | no packet of any kind for 2 s |
+| Fight paused while lost | yes; back to the lobby after 30 s |
 
 ## Packets
 
@@ -39,8 +39,14 @@ late packet from an old match is ignored.
 Sounds travel as 2-bit **event counters**, so the guest plays each hit, block or KO sound
 exactly once.
 
-Sending `A3` and `A5` less often cut the radio traffic during a fight by roughly a third
-without any visible change, which also gave the receiving console more time per frame.
+Update 3 put sending on a fixed tick: every 33 ms PLAYER 1 sends `A2`, then one of `A3`, `A5`
+(while shots are alive) or `A4` (every 8th tick, or in a burst at match start). PLAYER 2 sends `A1`
+on the same tick, or at once on a button press. That is about 60 packets a second instead of up
+to 4 every frame, and in the simulator the receive queue no longer overflows.
+
+| Type | Size | Direction | Contents |
+|---|---|---|---|
+| `A6` paused | 2 B | either way | "I'm paused" keepalive, sent by the paused console every 400 ms |
 
 The ultimate-parry window (the last 0.4 s of the cut-in) needs no extra packet: the host reads
 PLAYER 2's held direction from `A1`, the same way it reads every other input.
@@ -56,7 +62,8 @@ PLAYER 2's held direction from `A1`, the same way it reads every other input.
 
 ## Pausing
 
-The OS pause menu stops the paused console's game loop. The other console sees no packets, shows
-**SIGNAL LOST** and holds the fight. When the paused console resumes, both carry on. **CHANGE
-FIGHTER** on PLAYER 2 sends a request counter in `A1`, and PLAYER 1 moves both consoles to
-fighter select.
+The OS pause menu stops the paused console's game loop, but its radio keeps running: it drains the
+packet queue and sends an `A6` keepalive every 400 ms. The other console shows **PLAYER 1 PAUSED**
+(or **PLAYER 2 PAUSED**) and holds the fight instead of **SIGNAL LOST**. When the paused console
+resumes, both carry on. **CHANGE FIGHTER** on PLAYER 2 sends a request counter in `A1`, and
+PLAYER 1 moves both consoles to fighter select.
