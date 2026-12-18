@@ -1,5 +1,49 @@
 # Changelog
 
+## Update 3 (December 2026)
+
+**Fixes**
+- **Crashes mid-match**: the game no longer allocates memory while a match runs. Frames are unpacked
+  into one buffer that a single image wraps, so the console's own image routines draw them; the
+  most-shown frames are kept in a small cache filled once per match. In a simulated 5-minute fight,
+  nothing is allocated (Update 2 made about 980 buffers a minute, which fragmented memory).
+- **SIGNAL LOST**: the host sends 2 packets every 33 ms instead of up to 4 every frame; any packet
+  counts as proof the link is alive; pausing on one console sends a keepalive and shows
+  "PLAYER n PAUSED" on the other; the rematch gap no longer drops the link.
+- **Slow motion**: each frame used to count for at most 0.05 s, so below 20 frames a second the
+  whole fight slowed down. The fight now runs in small steps and keeps full speed.
+- **Blocking**: the side a blow comes from is the attacker's side (or the side you face when the
+  attacker is right on top of you, in a corner); in blockstun you stay guarded; a blocked hit does
+  no damage; when you're pinned, the pushback goes to the attacker.
+- KAEDE, ONI and MORG no longer turn into other figures when hit or guarding (their packs' tinted
+  "take hit" frames were replaced by their own poses).
+- Walking back plays the walk cycle in reverse; standing still while holding back shows the guard.
+- Exact trades hit both fighters; no damage lands after the round ends; grab ultimates can't be
+  parried out of; block pushback goes the right way; PLAYER 2 shows the right jump, hurt and walk
+  frames, and shots facing the way they were thrown.
+
+**Rules**
+- One ultimate per **round** (it was once a match); the meter fills 20% slower.
+- The ultimate parry catches taps shorter than a frame, and PLAYER 2 gets 0.1 s extra for radio
+  delay. "ULTIMATE PARRIED!" shows when it works.
+
+**Graphics**
+- Fighters wear their own colours: KAEDE crimson, ONI black, YUKI ice blue, BRAN brown, MORG red,
+  VEX gold, NOX blue, JIN brown. PLAYER 2 gets second colours only in a mirror match. The red/blue
+  team scheme and team-coloured outline are gone; a 1-pixel outline remains.
+- 5 stages at the reference art's own pixels (Guardian, Old Arena, Red Throne, Portal,
+  Colosseum), with transparent skies made light and the portal's swirl kept.
+- Slash trails on strikes.
+
+**Roster**
+- REN and GORO were removed to make room in flash for the stages.
+
+**Other**
+- MENU pauses (A+B no longer pauses mid-fight); the pause menu can show the frame rate.
+- Comments were removed from the source.
+- `art/fighters.ts` and `art/stages.ts` were rebuilt outside this repo's art scripts; see
+  [BUILDING.md](BUILDING.md).
+
 ## Update 2 (December 2026)
 
 **Moves**

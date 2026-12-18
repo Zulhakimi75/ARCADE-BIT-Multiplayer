@@ -1,5 +1,11 @@
 # Building from source
 
+> **Update 3 note.** `art/fighters.ts` and `art/stages.ts` now hold Update 3's art (8 fighters in
+> their own colours, 5 stages stored at 128×120 row by row). They were made outside this repo,
+> and `art/fighters.py` and `art/stages.py` still write the **Update 2** formats, so running them
+> would undo those changes. Edit the code in `parts/` and run the two `tools/` scripts as usual;
+> leave the art scripts alone unless they are updated first. Some details below describe Update 2.
+
 You only need this to change the game. To play, paste `volume5_player1.ts` / `volume6_player2.ts` (at the top of the repo, or in `cartridges/`) into MakeCode
 Arcade (see [TUTORIAL.md](TUTORIAL.md)).
 

@@ -11,8 +11,8 @@ Built with MakeCode Arcade on top of **BIT-OS**, the cartridge menu system from 
 
 | To… | Open this file |
 |---|---|
-| **play** on the first console (PLAYER 1, blue) | [`volume5_player1.ts`](volume5_player1.ts) |
-| **play** on the second console (PLAYER 2, red) | [`volume6_player2.ts`](volume6_player2.ts) |
+| **play** on the first console (PLAYER 1) | [`volume5_player1.ts`](volume5_player1.ts) |
+| **play** on the second console (PLAYER 2) | [`volume6_player2.ts`](volume6_player2.ts) |
 | change the **game rules, fighters and moves** | [`parts/clash_a.ts`](parts/clash_a.ts) |
 | change **combat and the CPU** | [`parts/clash_b.ts`](parts/clash_b.ts) |
 | change the **game loop, netcode and menu input** | [`parts/clash_c.ts`](parts/clash_c.ts) |
@@ -22,19 +22,26 @@ Built with MakeCode Arcade on top of **BIT-OS**, the cartridge menu system from 
 
 The two `volume…ts` files are complete, ready-to-paste programs. Open one, click **Copy raw file** (or **Raw**), and paste it into MakeCode Arcade (see the [Quick start](#quick-start)). The same two files are also in [`cartridges/`](cartridges/). The build script writes both copies, so they're always the same.
 
-- **10 fighters**, each with two specials and an ultimate of their own: no two fighters share a
+- **8 fighters**, each with two specials and an ultimate of their own: no two fighters share a
   special or an ultimate. Health, speed, frame data, reach and hitboxes are the same for
-  everyone. Only the moves and the look change.
-- **8 stages**, chosen after the fighters, or set to RANDOM.
+  everyone. Only the moves and the look change. (REN and GORO were taken out in Update 3 to
+  make room in flash for the full-detail stages.)
+- **5 full-detail stages**, chosen after the fighters, or set to RANDOM.
 - **VS PLAYER** over radio (2 consoles, 9 rooms) or **VS CPU** (Easy, Normal, Hard) on one console.
 - **Street Fighter-style rules**:
   - guard by holding away from the attacker
   - lows, overheads and throws
   - parries, chain combos, dashes and backsteps
-  - special moves that recharge, and one ultimate per match
-  - guarding takes **no damage**, and ultimates can be guarded or parried
+  - special moves that recharge, and one ultimate per round (the meter can fill again every round)
+  - guarding takes **no damage**, works in the corner, and blockstun keeps you guarded
+  - ultimates can be guarded or parried
 - **After a match**: REMATCH, FIGHTERS, STAGE or QUIT. **Pause** (MENU) has CHANGE FIGHTER.
-- PLAYER 1 is **blue**, PLAYER 2 is **red**. Fighters get an outline so they stand out on every stage.
+- Every fighter wears **their own colours** (no team colours). In a mirror match PLAYER 2's copy wears a
+  second set. A 1-pixel outline (light grey on dark stages) keeps fighters clear on every stage.
+
+![Update 3: KAEDE and ONI in their own colours](docs/screenshots/update3_fights.png)
+
+The screenshots below are from Update 2 (blue and red teams, 10 fighters, the older stages).
 
 | | |
 |---|---|
@@ -71,7 +78,7 @@ either cartridge and choose **VS CPU**.
 | B | heavy attack (crouching: sweep, in the air: air kick) |
 | FWD + A / BACK + A | special 1 / special 2 (each recharges for 3 s) |
 | FWD + B | throw when close, otherwise heavy kick |
-| FWD + B with a full meter | **ultimate**, once a match |
+| FWD + B with a full meter | **ultimate**, once a round |
 | tap away just before a hit lands | **parry** |
 | tap away as the ultimate's cut-in flashes white | **parry the ultimate** |
 | FWD, FWD / BACK, BACK | dash / backstep |
@@ -84,8 +91,6 @@ either cartridge and choose **VS CPU**.
 
 | Fighter | Special 1 (FWD+A) | Special 2 (BACK+A) | Ultimate |
 |---|---|---|---|
-| REN | Lance Rush: dashing strike | Rising Arc: invincible anti-air | Crimson Rush: dash and flurry |
-| GORO | Sky Splitter: leaping overhead | Ground Wave: wave along the floor | Earthbreaker: floor shockwave |
 | KAEDE | Wind Slash: fast projectile | Mist Step: teleport behind | Petal Dance: clone strikes |
 | ONI | Onibi: slow orb that weaves | Iron Wall: counter stance | Demon Flame: long beam |
 | YUKI | Frost Charge: armoured charge | Ice Spire: spike at a set distance | Blizzard: marching shards |
@@ -101,11 +106,11 @@ The full rules, frame data and move behaviour are in [docs/MECHANICS.md](docs/ME
 
 ## Stages
 
-![Stages](docs/screenshots/stages_gallery.png)
+![Stages](docs/screenshots/update3_stages.png)
 
-Guardian, Dungeon, Portal, Blood Shrine, Colosseum, Old Arena, Moon Gate and Red Throne.
-RANDOM picks one of the 8 when the match starts. Each stage is stored at 120×60 and drawn at 2× with an
-edge-smoothing upscale (Scale2x), so the art stays crisp but without hard stair-steps.
+Guardian, Old Arena, Red Throne, Portal and Colosseum. RANDOM picks one of the 5 when the match
+starts. Each stage is the reference art at its own pixels (128×120, no resampling); the arena is
+240 wide, so the game fills each side by mirroring the scene's outer wall and floor back and forth.
 
 ## Repository layout
 
@@ -133,7 +138,7 @@ Building from source is covered in [docs/BUILDING.md](docs/BUILDING.md), and the
   - NightBorne by **CreativeKind**
   - Ronin by **epuzohr** (CC0)
   - portraits by the project author
-- Stages: eight scenes from two pixel-art sheets supplied by the project author (see
+- Stages: five scenes from two pixel-art sheets supplied by the project author (see
   [CREDITS.md](CREDITS.md)).
 - Code: Zul (Cytron), with Claude.
 
